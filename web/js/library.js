@@ -94,6 +94,8 @@ export function plan(){ const k=new Kit('library'),H=9.2,X1=12.9,Z1=25.3,ZM=18.9
   row(2.5,3.6,11.9,0,zone(rows.any,8,{fine:1}),1,zone(rows.hum,1),8,1); row(2.5,13.3,18.5,0,zone(rows.ref,0,{fine:1}),1,zone(rows.hum,2),0,2);
   row(7.9,5.0,11.9,1,zone(rows.big,9),1,zone(rows.hum,5),9,5); row(7.9,13.3,18.5,1,zone(rows.big,7),1,zone(rows.hum,6),7,6);
   row(10.3,3.6,11.9,1,zone(rows.sci,3),0,zone(rows.sci,3,{fine:1}),3,4); row(10.3,13.3,18.5,1,zone(rows.sci,4),0,zone(rows.sci,4,{fine:1}),4,3);
+  // under the windows a wall of books that has gone down altogether; its lid lies a foot under water and can be walked on
+  { const f=k.fr([2.86,0,.34],0),ys=shelfY(B+.10,W,.336); face(k,bk,f,5.40,ys,{zone:(i,y)=>({rows:rows.deep,most:13,empty:.06,tops:i>7?.1:0}),y0:B,seen:-.5}); f.block([0,B-.02,-.36],[5.40,W,0],'case'); k.fr([2.86,0,0],PI/2).quad([.34,B,.002],[0,W-B,0],[-.34,0,0],M.WOOD,{tint:.47,texel:.16}); }
   // the last case of all, against the far wall where hardly any light comes
   { const f=k.fr([9.4,0,Z1-.34],PI),ys=[WET,...shelfY(DRY,2.1,.342)]; face(k,bk,f,5.6,ys,{zone:(i,y,j)=>j>1&&j<5?{rows:rows.same,most:3,empty:0,tops:y<1.2?.1:0}:zone(rows.ref,9,{fine:1})(i,y),y0:W}); f.block([0,W-.02,-.36],[5.6,2.1,0],'case'); const q=f.at(2.8,2.2,.012); sheet(q,'c10',-.25,0,.5,.162,.0135); q.box([-.262,-.012,0],[.262,.176,.012],M.WOOD,{tint:.62,skip:'z',texel:.12}); }
   for(const [x,z,t,L] of [[2.45,5.2,.3,[1,3,0]],[2.6,14.4,-.2,[4,2]],[2.4,17.6,.1,[5,5,1,3]],[7.95,6.1,.2,[3,0]],[7.85,14.1,-.4,[0,4,1]],[7.9,17.3,.2,[2]],[10.35,9.2,.1,[4,5,2]],[10.2,15.0,.5,[1,0]]]) L.forEach((n,i)=>shut(k.fr([x,TOP,z],0),.01*(i%2),i*.024,.008*(i%3),t+.3*Math.sin(i*2+x),n,1.12));

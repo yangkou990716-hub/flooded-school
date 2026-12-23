@@ -4,7 +4,7 @@
 
 ## 下一個動作（照這行接著做）
 
-家具、漂書、書卡、桌燈都放進去了，檢查全過。下一步：試烤 `node tools/library-bake.mjs 24 10`（約 5 分鐘，會自己 pack），開 `web/library.html` 一個角度一個角度挑毛病；滿意後正式烤 `node tools/library-bake.mjs 96 32`，把 `web/data/library.js` 放進 repo。
+幾何定案，檢查全過，正在正式烤光。如果 `web/data/library.js` 還不在 repo，就跑 `node tools/library-bake.mjs 96 32`（約 15 分鐘，會自己 pack），看過之後放進 repo；再跑 `node tools/walk.mjs 5 library`。
 
 ## 規矩
 
