@@ -23,6 +23,7 @@ python3 -m http.server 8000
 | `web/js/stairwell-page.js`、`web/stairwell.html` | 測試頁。接進學校以後就用不到 |
 | `web/data/stairwell.js` | 烤好的光，約 15 MB |
 | `tools/stairwell-bake.mjs` | 烤光。四核心約五分鐘 |
+| `tools/stairwell-cross.mjs` | 不畫圖，從兩個出口走到學校別的地方再走回來 |
 | `tools/stairwell-check.mjs` | 不畫圖，直接游：每層每條走廊都到得了、不會卡、不會穿牆、兩組深樓層一模一樣 |
 | `tools/stairwell-shot.mjs`、`stairwell-cams.json`、`stairwell-deep.json` | 不用瀏覽器就能拍的固定鏡頭（要 `gl`、`pngjs`、`jpeg-js`） |
 
@@ -50,21 +51,20 @@ python3 -m http.server 8000
 
 第 4 層和第 8 層是安靜的不對勁，沒有提示。其他層都是正常的。
 
-## 接進學校（最後才做，還沒做）
+## 接進學校（這邊準備好了，剩下兩個舊檔案要改）
 
 平面已經登記好：`areas.js` 的 `extend('stairwell')` 會找到它，網址加 `?with=stairwell` 就會載入。深度、太陽範圍、光的取樣由 `stairwell.js` 自己帶（`areas.js` 的 `place()` 只算到 −3.6）。
 
 需要的改動，都在舊檔案裡，所以只寫在這裡：
 
-1. **出口**（`stairwell.js`，要重烤）：3F 走廊兩端現在是關著的防火門。拿掉 `decorate` 裡的 `fire(endL)`、`fire(endR)`，在 `plan()` 裡第 0 層的走廊 `c` 加上
-   ```js
-   if(i===0){ k.leave('z',c,3,1.3,y); k.leave('up',c,1,1.3,y,'lo'); }   // 3 是左端的牆，1 是右端
-   ```
-   高度 1.23 是乾地，八種連接道裡 `z`、`dark`、`slit`、`room`、`up` 都可以用。之後跑 `fit.mjs`、`reach.mjs`、`ways.mjs stairwell`，再跑 `stairwell-bake.mjs`。水下的樓層沒有可以用的連接道，現有的 `dive` 只能在 −0.42。
+1. **出口：已經開好了**。3F 走廊左端是 `slit`，右端是 `z`，高度 1.23，乾地。走進去的地方由 `world.js` 決定，不用再指定。水下的樓層沒有開：現有的連接道裡沒有一種能接在那麼深的水裡。
+   `node tools/stairwell-cross.mjs` 會帶著學校其他幾塊一起跑：從兩個出口走出去、走回來、再潛下去，都過了。
 2. **`areas.js`**：`ORDER` 加 `'stairwell'`。
 3. **`main.js`**：載入完 `stairwell` 之後 `const well=stairwell(R,world,P)`（從 `stairwell-run.js` 匯入）；迴圈裡 `P.update` 之後加 `well.tick(P,dt)`；`R.frame` 的 `see` 在 `world.here==='stairwell'` 時改用 `well.see(P.cam,P.pitch,fov)`；聲音 `const deep=deepen(S)` 放在 `makeAudio()` 後面，`S.update` 之後加 `deep.update(dt,P,world.here==='stairwell'?Math.max(0,-P.cam[1]):0)`。
 
-順便告訴改舊檔案的人，這三件改了會更乾淨，不改也能用：
+`main` 現在是第三版，比這個分支的起點（`dream` 的 8469867）新。樓梯井的新檔案放到 `main` 上，平面、檢查和載入都過了；畫面還沒在 `main` 的新著色器上比過，接的時候要再截一次圖。
+
+順便告訴改舊檔案的人，這四件改了會更乾淨，不改也能用：
 
 - `player.js` 判斷「卡住」只看水平移動，所以一直往正下方游，九秒後會被送回原處。把上下移動也算進去就好。現在 `stairwell-run.js` 用每幀左右一公釐來避開。
 - `player.js` 從水裡爬上平台時，會找水面附近最高的地板。在很深的樓層靠著欄杆往前游，會一下子被放到五公尺上面。現在 `stairwell-run.js` 在水深超過 1.2 公尺時把 `P.climb` 設成真，關掉爬的動作。
@@ -79,7 +79,7 @@ python3 -m http.server 8000
 | 更深的樓層、沒有底 | 做好了 |
 | 聲音 | 寫好了，還沒有人用耳朵聽過 |
 | 幀數（Ryzen 5 3500U，游泳時） | **未量** |
-| 接進學校 | 還沒開始 |
+| 接進學校 | 出口開好、用學校的平面試過進出；`areas.js`、`main.js` 還沒改 |
 
 檢查結果（`stairwell-check.mjs`）：十層的樓梯和走廊都到得了，沒有卡住，沒有穿出去，沒有被彈到別層；四分鐘往下游了 295 公尺，移回 16 次；兩組深樓層抽 12 萬個點，沒有一點不同。略過折射和倒影的畫法和完整畫法比了 136 個鏡頭，畫面完全相同。
 畫面只用軟體繪圖看過，沒有在真的瀏覽器裡玩過。測試頁的程式在假的瀏覽器環境裡跑過六千幀，沒有錯誤。

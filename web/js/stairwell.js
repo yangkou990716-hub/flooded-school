@@ -52,6 +52,7 @@ export function plan(){ const k=new Kit(NAME),T=k.m.things=[];
     const un=K.over?over(k,y+CH/2):null, turn=K.over?{wall:{...s.wall,uvw:p=>[p[0]+p[2],y+CH-p[1]]},floor:{mat:M.CEIL,tint:0},ceil:{mat:M.TERRAZZO,tint:0}}:s;
     const xa=-K.l,xb=X1+K.r, c=k.room([[xa,Z1],[xb,Z1],[xb,CZ],[xa,CZ]],y,CH,{...turn,tag:'corr'}); const near_=(x,yy=0)=>k.fr([x,y+yy,Z1],0), far=(x,yy=0)=>k.fr([x,y+yy,CZ],PI), endL=k.fr([xa,y,(Z1+CZ)/2],-PI/2), endR=k.fr([xb,y,(Z1+CZ)/2],PI/2); // frames: x along the wall, z out of it
     if(K.sun||K.again) for(const x of [xa+1.6,xa+4.4,X1+1.7,X1+4.5,X1+7.1]) if(x<-1.0&&x>xa+1||x>X1+1&&x<xb-1) pane(k,c,x,Z1,1.9,y+.95,1.5,{n:3,bar:1.05,blind:!K.sun});
+    if(!i){ k.leave('slit',c,3,.55,y); k.leave('z',c,1,1.3,y); } // the ways on to the rest of the school: both ends of the dry corridor
     decorate(k,i,K,{y,xa,xb,near:near_,far,endL,endR,c,T}); un?.();
     // the windows of the stairs, one at every half landing
     if(i<LAST){ const v=k.halves[i],yh=y-HALF,sun=i<=2; if(!i) pane(k,v,3,0,3.7,yh+1.15,2.75,{n:4,bar:1.45}); else pane(k,v,3,0,3.0,yh+1.0,1.5,{n:3,bar:1.05,blind:!sun}); } }
@@ -74,12 +75,12 @@ function decorate(k,i,K,o){ const {y,xa,xb,near,far,endL,endR,T}=o,D=y<-1; const
   k.pipes([[xa+.05,CZ-.35],[xb-.05,CZ-.35]],y+CH-.13);
   // both ends are shut: a pair of fire doors, or bare wall
   const fire=(f)=>{ for(const s of [-1,1]){ const g=f.at(s*.46,0,.03); k.door(g,{back:0,tint:.5}); g.quad([-.2,1.25,-.0095],[.4,0,0],[0,.45,0],M.DARKGLASS,{texel:.1}); g.block([-.5,0,-.05],[.5,2.16,.05],'shut'); } if(y>-9||K.lit) k.sign(f.at(0,2.28,.0),.44,.22,SIGN(830,1430,300,150)); };
-  fire(endL); if(id%2===0) fire(endR); else put(k,'pipe',endR.at(.7,0,0),5,CH);
+  if(i){ fire(endL); if(id%2===0) fire(endR); } if(i&&id%2)  put(k,'pipe',endR.at(.7,0,0),5,CH);
   if(K.room){ // a classroom that can be entered, its far windows on the open water
     const cl=k.classbox(5.6,CZ+.22+3.7,PI,y,{walls:['s','','','b'],board:1,clock:2,lamps:[],tint:0,h:CH}); for(const x of [2.0,8.9]){ const w=k.room([[x-.5,CZ-.01],[x+.5,CZ-.01],[x+.5,CZ+.24],[x-.5,CZ+.24]],y,2.12,{wall:{mat:M.WALL,tint:.5},floor:{mat:M.TERRAZZO,tint:0},tag:'door'}); void w; }
     front(k,far(5.45),6,'ww'); front(k,far(-3.4),7,'.d.w'); front(k,far(12),4.6,'.w'); T; k.rows(T,k.fr([5.6,0,CZ+3.92],PI),y,5,4,{x:-.3,skip:(a,b)=>(a*3+b*5)%7===2}); }
   const f=near, add=(n,g,s)=>put(k,n,g,s??11+id*7);
-  if(id===0||id===8){ add('shoes',near(-1.15),3); add('plant',near(X1p(.72)),5); add('honour',near(X1p(3.1))); add('art',endR.at(0),9); wall('clock',3); }
+  if(id===0||id===8){ add('shoes',near(-1.15),3); add('plant',near(X1p(.72)),5); add('honour',near(X1p(3.1))); wall('clock',3); }
   if(id===1){ add('board',endR.at(0),3); add('table',near(X1p(.55))); wall('art',3); wall('speaker',-3); T.push(['paper',2.2,7.7,.4,{mode:'float',y:-.003,v:.35}],['paper',8.4,8.2,2.2,{mode:'float',y:-.003,v:.7}],['chair',-3.2,8.0,1.1,{mode:'float',y:-.17,v:.3}],['book',4.9,7.4,2.8,{mode:'float',y:-.017,v:.5}],['paper',3.1,3.0,1.2,{mode:'float',y:-.003,v:.1}]); add('extinguisher',endL.at(.95),4); }
   if(id===2){ add('extinguisher',near(X1p(.45))); add('clock',near(-.65)); add('mops',near(-1.45)); for(const [x,z,q,v] of [[2.2,7.6,.4,.3],[-2.6,8.3,1.9,.6],[8.7,7.4,2.6,.8]]) T.push(['book',x,z,q,{y,floor:y,mode:'sunk',v}]); add('art',endR.at(0)); }
   if(id===3){ add('mops',near(-1.1)); wall('water',1.4); k.basin(near(X1p(2.4)),2.4); }
@@ -94,6 +95,6 @@ function decorate(k,i,K,o){ const {y,xa,xb,near,far,endL,endR,T}=o,D=y<-1; const
 }
 const X1p=v=>SHAFT.x1+v;
 // the place says for itself how deep it is; what areas.js would work out ends at the depth of the other places
-const Q={ build:()=>{ const m=done(plan()); for(const q of m.quads) if(!q.cast){ const y=q.o[1]+(q.u[1]+q.v[1])/2; if(y<-4.5) q.coarse=(q.coarse||1)*(y<-9?6:2.5); } /* bent by the surface only when seen from the air; from there the deep floors are small */ return m; }, probes:{min:[-9.2,F(LAST)+.35,.4],max:[15.0,3.9,16.6],step:.825}, sun:{x0:-13,z0:-8.5,size:33}, sunY:[F(LAST)-.4,TOP+.4] };
+const Q={ build:()=>{ const m=done(plan()); for(const q of m.quads) if(!q.cast){ const y=q.o[1]+(q.u[1]+q.v[1])/2; if(y<-4.5) q.coarse=(q.coarse||1)*(y<-9?6:2.5); } /* bent by the surface only when seen from the air; from there the deep floors are small */ return m; }, probes:{min:[-12.4,F(LAST)+.35,.4],max:[24.4,3.9,16.6],step:.825}, sun:{x0:-13,z0:-8.5,size:33}, sunY:[F(LAST)-.4,TOP+.4] };
 { const top=3.9,n=Math.floor((top-Q.probes.min[1])/.825); Q.probes.max[1]=Q.probes.min[1]+n*.825; }
 Object.defineProperty(AREAS,NAME,{get:()=>Q,set(){},enumerable:false,configurable:true}); PLANS[NAME]=plan;
