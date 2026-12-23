@@ -4,7 +4,9 @@
 
 ## 下一個動作（照這行接著做）
 
-光已正式烤好並放進 repo（`web/data/library.js`）。下一步：開 `web/library.html` 看成品，挑最醜的地方修；跑 `node tools/walk.mjs 5 library`；放到另一個私人 artifact；問使用者能不能在筆電上量幀數。
+正式烤光那一版（`f554b11`）五項檢查都過了。現在在修近看不夠好的東西：地球儀、櫃台旁的植物（改成爬藤）、目錄櫃和卡片盒裡全黑的卡片、書車上的書沒有背面、桌燈旁的椅子。改完後：`node tools/library-bake.mjs 96 32`（約 20 分鐘）→ lint / fit / reach / ways / walk → 放到另一個私人 artifact → 問使用者能不能在筆電上量幀數。
+
+如果幾何改到一半被切斷：`git checkout f554b11 -- web/js/library.js web/data/library.js web/data/library.jpg web/js/library-print.js` 就回到上一個完整、可以直接用的版本。
 
 ## 規矩
 
