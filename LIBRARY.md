@@ -4,7 +4,7 @@
 
 ## 下一個動作（照這行接著做）
 
-幾何定案，檢查全過，正在正式烤光。如果 `web/data/library.js` 還不在 repo，就跑 `node tools/library-bake.mjs 96 32`（約 15 分鐘，會自己 pack），看過之後放進 repo；再跑 `node tools/walk.mjs 5 library`。
+光已正式烤好並放進 repo（`web/data/library.js`）。下一步：開 `web/library.html` 看成品，挑最醜的地方修；跑 `node tools/walk.mjs 5 library`；放到另一個私人 artifact；問使用者能不能在筆電上量幀數。
 
 ## 規矩
 
