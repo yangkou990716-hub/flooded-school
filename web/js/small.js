@@ -30,6 +30,7 @@ export function small3(){ const k=new Kit('s3'),v=k.room([[0,0],[6.6,.5],[6.2,5.
   for(const [i,s] of [[2,2.0]]){ const f=k.on(v,i,s,D); for(let j=0;j<4;j++) f.box([-.9,.1+j*.5,0],[.9,.14+j*.5,.42],M.WOOD,{texel:.08}); for(const x of [-.9,.86]) for(const z of [.02,.38]) f.box([x,0,z],[x+.04,1.75,z+.04],M.WOOD,{texel:.15}); f.block([-.9,0,0],[.9,1.75,.44],'prop'); for(const [x,y,w,h,t] of [[-.7,.14,.4,.3,.3],[.1,.14,.5,.26,.86],[-.5,.64,.6,.28,.3],[.35,1.14,.34,.36,.9]]) f.box([x,y,.06],[x+w,y+h,.36],M.CABINET,{texel:.1,tint:t,skip:'y'}); }
   k.pipes([[-.1,3.9],[6.3,4.6]],D+2.3); k.lamp(1.4,2.6,D+2.5,.2,.75,{len:.9}); k.lamp(5.0,2.4,D+2.5,1.5,0);
   k.m.things=[['chair',2.3,1.5,2.0,{y:D,floor:D,v:.3}],['chair',5.4,1.8,.4,{y:D,floor:D,v:.6}]];
+  for(const [i,s] of [[3,2.05],[1,.95],[0,5.05]]) k.low(k.on(v,i,s,D).at(0,.3,.001)); // by the gaps, where nothing else would show them
   k.leave('slit',v,3,1.2,D); k.leave('slit',v,1,1.7,D); k.leave('room',v,2,3.55,D); k.leave('dark',v,0,4.3,D); return more(k,'s3'); }
 
 // s4: three passages that meet at a post
@@ -39,7 +40,7 @@ export function small4(){ const k=new Kit('s4'),h=2.4; const n=k.room([...Array(
   k.lamp(0,1.3,D+2.75,.4,.7); k.lamp(-2.4,4.3,D+h,2.03,0); put(k,'extinguisher',b1,0,3.4,D); put(k,'plan',a1,2,3.9,D); put(k,'run',b1,2,3.6,D); k.plate(1.55,.1,D+2.2,PI/2-.1,0); k.plate(-1.25,-.9,D+2.2,PI/2+.5,2);
   k.pipes([[1.6,.6],[7.2,.05]],D+h-.14); k.pipes([[-1.4,1.0],[-3.6,5.5]],D+h-.14);
   k.m.things=[['chair',1.4,-1.2,.9,{y:D,floor:D,v:.4}]];
-  k.leave('up',a2,1,null,D,'lo'); k.leave('slit',a1,2,1.7,D); k.leave('room',b2,1,null,D); k.leave('z',c1,1,null,D); k.leave('dark',b1,0,1.55,D); return more(k,'s4'); }
+  k.low(k.on(b1,0,2.6,D).at(0,.3,.001)); k.leave('up',a2,1,null,D,'lo'); k.leave('slit',a1,2,1.7,D); k.leave('room',b2,1,null,D); k.leave('z',c1,1,null,D); k.leave('dark',b1,0,1.55,D); return more(k,'s4'); }
 
 // s5: a passage that is all window, and a very small classroom behind it
 export function small5(){ const k=new Kit('s5'),h=2.95; const a=k.room([[0,0],[8.0,-.8],[8.4,1.9],[.2,2.4]],W,h,{...S.white,tag:'walk'}),b=k.room([[7.2,-.72],[14.4,1.5],[13.5,4.1],[7.0,1.95]],W,h,{...S.white,tag:'walk'}),c=k.room([[.2,2.2],[6.9,1.8],[7.1,6.0],[.7,6.5]],W,h,{...S.green,tag:'class'});
