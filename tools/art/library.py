@@ -157,7 +157,7 @@ def run(name,hmm,L,y,after=None):
         if X+w+1>W-2: break
         s=spine(w,hb,b,1000+i*7+len(meta)*997); t=tops(w,b,i)
         if after: s,t=after(s,t,b,i)
-        body[h-hb:h,X:X+w]=s; body[:,X+w]=.02; top[:,X:X+w]=t; m=s[int(hb*.08):int(hb*.62)].reshape(-1,3).mean(0); B.append([X,w,hb,[round(float(v),3) for v in m]]); X+=w+1
+        body[h-hb:h,X:X+w]=s; body[:,X+w]=.02; top[:,X:X+w]=t; m=s[int(hb*.08):int(hb*.62)].reshape(-1,3).mean(0); B.append([X,w,hb,[round(float(v),3) for v in m]]+([1] if b['st']=='set' else [])); X+=w+1
     put(top,0,y); put(body,0,y+20); meta.append(dict(name=name,y=y+20,h=h,mm=hmm,b=B)); return y+20+h+2
 for n,h,L in S: y=run(n,h,L,y)
 # the shelf the water stops at: a brown tide line and cockled leaves; and the shelf that has been under for a long time
@@ -279,5 +279,5 @@ SAME=(sx+3*292+2+424,Y1)
 print('same goes to',SAME,'needs',34*3+2,20+hs)
 if SAME[0]+104<=W: put(tt,SAME[0],SAME[1]); put(ys,SAME[0],SAME[1]+20); meta.append(dict(name='same',y=SAME[1]+20,h=hs,mm=262,b=[[SAME[0]+i*34,33,s.shape[0],[round(float(v),3) for v in s[30:240].reshape(-1,3).mean(0)]] for i in range(3)]))
 print('sheet used to',max(b[1]+b[3] for b in box.values()),'of',H); A.save(OUT+'/data/library.jpg',quality=90,subsampling=0)
-js='// Written by tools/art/library.py: where things lie on data/library.jpg, in pixels of '+f'{W}x{H}.\n// PRINT.rows: shelves of spines; b: [x, width, height, mean colour] of each book, tops of the books in the 20 pixels above\nexport const PRINT='+json.dumps(dict(w=W,h=H,d=D,rows={m['name']:dict(y=m['y'],h=m['h'],b=m['b']) for m in meta},box=box),separators=(',',':'),ensure_ascii=False)+';\n'
+js='// Written by tools/art/library.py: where things lie on data/library.jpg, in pixels of '+f'{W}x{H}.\n// PRINT.rows: shelves of spines; b: [x, width, height, mean colour, 1 if one volume of many] of each book, tops of the books in the 20 pixels above\nexport const PRINT='+json.dumps(dict(w=W,h=H,d=D,rows={m['name']:dict(y=m['y'],h=m['h'],b=m['b']) for m in meta},box=box),separators=(',',':'),ensure_ascii=False)+';\n'
 open(OUT+'/js/library-print.js','w').write(js); print(os.path.getsize(OUT+'/data/library.jpg'),len(js))
