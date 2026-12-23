@@ -193,7 +193,7 @@ export function plan(){ const k=new Kit('library'),H=9.2,X1=12.9,Z1=25.3,ZM=18.9
 // fs: the page's own {R,P,world}. r: the place as prep.js hands it over, not yet given to the renderer. Called once.
 export async function live(fs,r,rest=async()=>{}){ const {R,world}=fs,v=r.verts,name=r.name;
   for(let i=0;i<v.length;i+=15) if(v[i+7]>7.9&&v[i+7]<9.1){ const f=v[i+14]*100%1,near=Math.abs(f-.19)<.02; if(near||Math.abs(f-.13)<.02){ v[i+7]-=8; v[i+13]=(v[i+13]&~63)+M.BOARD; v[i+14]=near?DETAIL:0; } }
-  for(const k of ['above','below','aboveC','belowC']) r[k]=await split(r[k],v,rest);
+  const lists={}; for(const k of ['above','below','aboveC','belowC']) lists[k]=await split(r[k],v,rest);
   r.D.sunY=[-4.2,17]; // more room in the sun's map, so that a wall lit aslant does not shade itself in stripes
   // the sheet stands in for the school's blackboards, but only while this place is what is being drawn
   const url=new URL('../data/library.jpg',import.meta.url).href; let tex=null; try{ tex=await R.setStrips(await (await import('./prep.js')).strips(url,256),rest); }catch(e){ const i=new Image(); i.crossOrigin='anonymous'; i.src=url; await i.decode(); tex=R.setSign(0,0,i); }
@@ -216,5 +216,5 @@ export async function live(fs,r,rest=async()=>{}){ const {R,world}=fs,v=r.verts,
         const nx=b.x+b.vx*dt,ny=b.y+b.vy*dt,nz=b.z+b.vz*dt,q=world.q,free=(x,y,z)=>!q||q.in(x,y,z)&&q.in(x+.13,y,z)&&q.in(x-.13,y,z)&&q.in(x,y,z+.13)&&q.in(x,y,z-.13)&&q.in(x,y-.1,z); if(free(nx,b.y,b.z)) b.x=nx; else b.vx*=-.4; if(free(b.x,b.y,nz)) b.z=nz; else b.vz*=-.4; if(ny<-.12&&free(b.x,ny,b.z)) b.y=ny; else b.vy*=-.4; b.yaw+=b.w*dt; b.pitch+=b.wp*dt; b.roll+=(b.w*.5-b.wp*.3)*dt; any=true; } }
     if(any) S.changed.add(name); };
   // the sunlight here falls in at a slant and wants a finer map than its size would give it
-  const add=R.addArea; R.addArea=async(q,w)=>{ const A=await add(q,w); if(q===r){ R.addArea=add; thin(R,A,r.m.more.solid); const n=matchMedia('(pointer:coarse)').matches?2048:3072; if(A.sun.n<n){ R.G.gl.deleteTexture(A.sun.t); A.sun=R.G.shadow(n); A.dirty=true; } } return A; };
+  const add=R.addArea; R.addArea=async(q,w)=>{ const A=await add(q,w); if(q===r){ R.addArea=add; thin(R,A,r.m.more.solid,lists); const n=matchMedia('(pointer:coarse)').matches?2048:3072; if(A.sun.n<n){ R.G.gl.deleteTexture(A.sun.t); A.sun=R.G.shadow(n); A.dirty=true; } } return A; };
   const up=world.update; world.update=(dt,P)=>{ if(world.here===name) drift(dt,P); up(dt,P); }; }
