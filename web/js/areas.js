@@ -9,3 +9,5 @@ export const AREAS={
   r2:{ build:buildR2, full:true, probes:{min:[13.1,-.3,-7.8],max:[21.6,2.6,-.4],step:.6}, sun:{x0:11.5,z0:-11,size:14} },
   r3:{ build:buildR3, edge:.9, probes:{min:[2.4,.2,-34],max:[51.6,11.4,-.6],step:1.9}, sun:{x0:0,z0:-37,size:58}, sunY:[-1,13.4], env:[{p:[14,3,-16],a:[2,-.15,-34.2],b:[52,12,-.2]},{p:[38,3,-16],a:[2,-.15,-34.2],b:[52,12,-.2]}] },
 };
+// the plans themselves, for the offline tools
+export const PLANS={main:plan1,k2:plan2,k3:plan3,k4:plan4};

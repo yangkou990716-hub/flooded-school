@@ -94,10 +94,11 @@ export class Mesh {
     for(let k=0;k<=n;k++) for(let i=0;i<t.seg;i++){ const a=i/t.seg*Math.PI*2, d=add(mul(u,Math.cos(a)),mul(w,Math.sin(a)*flat)); vs.push({p:add(add(t.a,mul(sub(t.b,t.a),k/n)),mul(d,t.r)),n:norm(add(mul(u,Math.cos(a)),mul(w,Math.sin(a)/flat))),uv:[i/t.seg*t.r*6.28,k/n*L]}); }
     return vs;
   }
-  bakeTris(){
-    const T=[]; const tri=(a,b,c,m,em)=>T.push(...a,...b,...c,...(ALBEDO[m]),...(em||[0,0,0]));
-    for(const q of this.quads){ if(q.nobake||q.cast&&q.half) continue; if(q.polys){ const U=len(q.u),W=len(q.v); for(const P of q.polys){ const L=swell(P,U,W,.004).map(([a,b])=>add(q.o,add(mul(q.u,a),mul(q.v,b)))); for(let k=1;k+1<L.length;k++) tri(L[0],L[k],L[k+1],q.mat===1&&q.tint===.165?19:q.mat,q.emit); } continue; } const a=q.o,b=add(a,q.u),d=add(a,q.v),c=add(add(b,q.v),q.w||[0,0,0]); if(q.half) tri(a,b,d,q.mat===1&&q.tint===.165?19:q.mat,q.emit); else { tri(a,b,c,q.mat===1&&q.tint===.165?19:q.mat,q.emit); tri(a,c,d,q.mat===1&&q.tint===.165?19:q.mat,q.emit); } }
-    for(const t of [...this.tubes,...(this.liveTubes||[])]){ if(t.r<.012) continue; const vs=this.tubeVerts(t),s=t.seg,k=(t.rings-1)*s; for(let i=0;i<s;i++){ const j=(i+1)%s; tri(vs[i].p,vs[j].p,vs[k+j].p,t.mat); tri(vs[i].p,vs[k+j].p,vs[k+i].p,t.mat); } }
+  // map, if given, is filled with where each triangle lies on its face: six numbers (three corners) and the face's index, -1 for what has no lightmap
+  bakeTris(map=null){
+    const T=[]; const tri=(a,b,c,m,em)=>T.push(...a,...b,...c,...(ALBEDO[m]),...(em||[0,0,0])), on=(q,...c)=>{ if(map){ map.uv.push(...c.flat()); map.q.push(q.rects?.length&&!q.live&&!q.cast?this.quads.indexOf(q,map.at):-1); } }; let qi=-1;
+    for(const q of this.quads){ qi++; if(map) map.at=qi; if(q.nobake||q.cast&&q.half) continue; if(q.polys){ const U=len(q.u),W=len(q.v); for(const P of q.polys){ const S=swell(P,U,W,.004),L=S.map(([a,b])=>add(q.o,add(mul(q.u,a),mul(q.v,b)))); for(let k=1;k+1<L.length;k++) on(q,S[0],S[k],S[k+1]),tri(L[0],L[k],L[k+1],q.mat===1&&q.tint===.165?19:q.mat,q.emit); } continue; } const a=q.o,b=add(a,q.u),d=add(a,q.v),c=add(add(b,q.v),q.w||[0,0,0]); if(q.half) on(q,[0,0],[1,0],[0,1]),tri(a,b,d,q.mat===1&&q.tint===.165?19:q.mat,q.emit); else { on(q,[0,0],[1,0],[1,1]); on(q,[0,0],[1,1],[0,1]); tri(a,b,c,q.mat===1&&q.tint===.165?19:q.mat,q.emit); tri(a,c,d,q.mat===1&&q.tint===.165?19:q.mat,q.emit); } }
+    for(const t of [...this.tubes,...(this.liveTubes||[])]){ if(t.r<.012) continue; const vs=this.tubeVerts(t),s=t.seg,k=(t.rings-1)*s; for(let i=0;i<s;i++){ const j=(i+1)%s; if(map){ map.uv.push(0,0,0,0,0,0,0,0,0,0,0,0); map.q.push(-1,-1); } tri(vs[i].p,vs[j].p,vs[k+j].p,t.mat); tri(vs[i].p,vs[k+j].p,vs[k+i].p,t.mat); } }
     return new Float32Array(T);
   }
   // render buffers, split exactly at the water plane so each half can be bent by refraction on its own
