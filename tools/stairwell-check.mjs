@@ -1,5 +1,6 @@
 // node tools/stairwell-check.mjs [minutes] : swims the place without drawing it. Every floor and corridor must be reachable, nowhere may hold a body, nothing may be left through,
 // and the two sets of endless floors must be alike.
+globalThis.innerWidth??=960; globalThis.innerHeight??=540; // v3 asks the window how much is in sight
 import {AREAS} from '../web/js/areas.js'; import {makeWorld} from '../web/js/world.js'; import {makePlayer} from '../web/js/player.js'; import {query} from '../web/js/carve.js'; import {NAME,F,H,LOOP,PERIOD,LAST,CZ,SHAFT} from '../web/js/stairwell.js'; import {stairwell,standIn,START} from '../web/js/stairwell-run.js';
 const mins=+(process.argv[2]||9),m=AREAS[NAME].build(),A={name:NAME,D:{sun:{size:33}},m,loose:{},patches:[]},R={areas:{[NAME]:A},area:A,water:{push(){},setOpen(){},step(){},moving:[]},sheet:{x:0},addType(){},setLoose(){},setDim(){},probeAt:()=>[.1,.1,.1]}; let bad=0; const say=(ok,t)=>{ if(!ok) bad++; console.log(ok?'ok  ':'BAD ',t); };
 { const q=query(m.voids,m.blocks); let n=0,d=0; for(let i=0;i<120000;i++){ const x=-9+25*Math.random(),z=.05+(CZ+7)*Math.random(),y=F(LOOP)+2-PERIOD*H*Math.random(); n++; if(q.in(x,y,z)!==q.in(x,y-PERIOD*H,z)){ if(d++<6) console.log('   ',x.toFixed(2),(F(LOOP)-y).toFixed(2),z.toFixed(2)); } } say(d<n*2e-4,`the endless floors are alike: ${d} of ${n} points differ`); }

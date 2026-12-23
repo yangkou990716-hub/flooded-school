@@ -1,4 +1,5 @@
 // node tools/stairwell-cross.mjs : walks out of the stairwell into the rest of the school and back in, by both ways on, and dives after coming back. Draws nothing
+globalThis.innerWidth??=960; globalThis.innerHeight??=540; // v3 asks the window how much is in sight
 import {AREAS} from '../web/js/areas.js'; import {makeWorld} from '../web/js/world.js'; import {makePlayer} from '../web/js/player.js'; import {CON} from '../web/js/kit.js'; import {NAME} from '../web/js/stairwell.js'; import {stairwell,START} from '../web/js/stairwell-run.js';
 const A={}; for(const n of ['main','k2','s1','s2','s4',NAME]){ const m=AREAS[n].build(); A[n]={name:n,D:{sun:{size:33}},m,loose:{},patches:[]}; }
 const R={areas:A,area:A.main,isReady:()=>true,water:{push(){},setOpen(){},step(){},moving:[]},sheet:{x:0},addType(){},setLoose(){},setDim(){},probeAt:()=>[.1,.1,.1]}; let bad=0; const say=(ok,t)=>{ if(!ok) bad++; console.log(ok?'ok  ':'BAD ',t); };
