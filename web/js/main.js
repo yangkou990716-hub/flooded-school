@@ -30,12 +30,13 @@ async function boot(){
   let auto=false; const gi=gl.getExtension('WEBGL_debug_renderer_info'),gpu=gi?String(gl.getParameter(gi.UNMASKED_RENDERER_WEBGL)):'';
   const showMeter=()=>{ meter.hidden=!['#fps','#wade'].includes(location.hash); auto=location.hash==='#wade'; if(auto&&world.here==='main'){ P.p=[8.6,-.42,10]; P.v=[0,0,0]; } }; showMeter(); addEventListener('hashchange',showMeter);
 
-  // resolution follows the graphics chip, which slows down as it warms up. The canvas itself changes size and the browser stretches it
-  const max=phone?1.1e6:1.3e6; let W=0,H=0,w=0,h=0,q=phone?.8:.66;
+  // resolution follows the graphics chip, which slows down as it warms up. The canvas itself changes size and the browser stretches it. The renderer's own pictures are made
+  // exactly that large: a multisampled one is copied out whole, however little of it is used. Making them anew takes a moment, so the size goes in steps
+  const max=phone?1.1e6:1.3e6; const STEPS=[.5,.58,.66,.73,.8,.9,1]; let W=0,H=0,w=0,h=0,qi=phone?4:3,q=STEPS[qi];
   const size=()=>{ const d=Math.min(devicePixelRatio||1,phone?2:1.5),x=innerWidth*d,y=innerHeight*d,k=Math.min(1,Math.sqrt(max/(x*y))); W=Math.max(16,Math.round(x*k)); H=Math.max(16,Math.round(y*k)); fit(); };
   const fit=()=>{ R.scale=q; w=Math.max(16,Math.round(W*q)); h=Math.max(16,Math.round(H*q)); if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; } }; size(); addEventListener('resize',size);
-  let ema=22,hold=0; const adapt=raw=>{ if(raw>200) return; ema+=(Math.min(raw,70)-ema)*.05; hold+=raw; if(hold<900) return; const was=q; if(ema>19) q=Math.max(.5,q*(ema>27?.88:.95)); else if(ema<17.4&&hold>5000) q=Math.min(1,q*1.05); // aims just under the screen's own beat, so that no frame has to wait for the next one
-    if(Math.abs(q-was)>.005){ fit(); hold=0; } };
+  let ema=22,hold=0,shy=0; const adapt=raw=>{ if(raw>200) return; ema+=(Math.min(raw,70)-ema)*.05; hold+=raw; if(hold<900) return; let n=qi; if(ema>19) n=Math.max(0,qi-(ema>27?2:1)); else if(ema<17.4&&hold>5000*(1+shy)) n=Math.min(STEPS.length-1,qi+1); // aims just under the screen's own beat, so that no frame has to wait for the next one; each time a larger picture turned out too much, waits longer before it tries again
+    if(n===qi) return; if(n<qi&&hold<15000) shy=Math.min(8,shy+1); qi=n; q=STEPS[qi]; fit(); hold=0; };
 
   // #wade walks the same loop by itself, so the frame rate can be read while wading
   const path=[[7,9.8],[12.2,9.8],[12.2,10.3],[8.8,10.7],[7.1,10.3]]; let leg=0;
@@ -53,7 +54,7 @@ async function boot(){
     world.update(dt,P); P.events.push(...world.events.splice(0)); for(const e of P.events){ if(e.t==='step') world.step(P,e); S.event(e,P); }
     S.room=world.here==='r3'?'hall':world.here[0]==='r'?'class':world.size(P); S.update(dt,P); deep.update(dt,P,world.here==='stairwell'?Math.max(0,-P.cam[1]):null);
     look(dt);
-    const fov=innerWidth<innerHeight?1.35:1.13; R.frame({see:well&&world.here==='stairwell'?well.see(P.cam,P.pitch,fov):world.see(),sheets:world.sheets(),lens:world.lens(P),p:P.cam,yaw:P.yaw,pitch:P.pitch,roll:P.roll,fov},W,H,dt,null,w,h);
+    const fov=innerWidth<innerHeight?1.35:1.13; R.frame({see:well&&world.here==='stairwell'?well.see(P.cam,P.pitch,fov):world.see(),sheets:world.sheets(),lens:world.lens(P),p:P.cam,yaw:P.yaw,pitch:P.pitch,roll:P.roll,fov},w,h,dt,null,w,h);
     const next=resting.shift(); if(next) next(); else if((beat=(beat+1)%3)===0) R.warm(); // one bite of loading, or one small piece of getting ready, never both
     adapt(raw); if(!meter.hidden) measure(t,raw); };
   R.ready(R.area,true);
