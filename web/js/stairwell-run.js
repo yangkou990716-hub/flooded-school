@@ -1,6 +1,6 @@
 // What the stairwell needs while it is being swum: the floors that go on for ever, the painted numbers, the light that a swimmer's
 // strokes send down the walls, and the sound that closes in with depth. Used by stairwell.html; to plug it into the school see STAIRWELL.md.
-import {afloat} from './afloat.js';
+import {afloat} from './afloat.js'; import {lens} from './lens.js';
 import {Mesh,MAT as M} from './geom.js'; import {DIGITS} from './stairwell-digits.js'; import {NAME,LOOP,PERIOD,LAST,F,H,HALF,SHAFT,WELL,kind} from './stairwell.js';
 const span=PERIOD*H;
 // the number painted on the wall of a floor, `turns` rounds of the endless part further down
@@ -35,7 +35,7 @@ export function stairwell(R,world,P){ const A=R.areas[NAME],W={turns:0,max:0}; l
   // climbing out looks for the highest floor under the sky: from a drowned landing that is the one three storeys up. And out of the well itself the only thing to climb at is a railing, which held the body astride it for eight seconds
   const deep=()=>P.cam[1]<-1.2||P.cam[1]<.75&&P.p[0]>WELL.x0-.1&&P.p[0]<WELL.x1+.1&&P.p[2]>WELL.z0-.1&&P.p[2]<WELL.z1+.1;
   { const up=P.update; P.update=(dt,I)=>{ P.climb=world.here===NAME&&!!P.cam&&deep(); up(dt,I); if(world.here===NAME&&P.swim>.5) lift(dt,I); }; }
-  const float=afloat(P,A);
+  const float=afloat(P,A); if(R.G) lens(R,A);
   W.tick=(P,dt)=>{ if(world.here!==NAME) return; float(dt); W.look(P.cam[1]); W.stir(P,dt); W.loop(P); };
   show(); return W; }
 // world.js expects the stairs of the main building to be there. On the test page only this place is loaded, so it stands in for them
