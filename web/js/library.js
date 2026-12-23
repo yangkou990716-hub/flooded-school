@@ -1,5 +1,6 @@
 // The library. An ordinary school library, too tall. Its lower shelves are under water, its upper ones dry.
 // plan() is carved and baked like every other place; live() is what the page itself has to do for it: hang up the print, let the books drift. See LIBRARY.md
+import {afloat} from './afloat.js';
 import {MAT as M} from './geom.js'; import {Kit, RISE, GO} from './kit.js'; import {KIND} from './dress.js'; import {PRINT} from './library-print.js'; import {chairMesh} from './rooms.js'; import {DETAIL,split,sunny} from './library-lod.js'; import {thin} from './library-draw.js';
 const W=-.42, D=.24, L=1.23, U=2.88, B=-3.72, PI=Math.PI;
 export const step=1.0;
@@ -220,4 +221,4 @@ export async function live(fs,r,rest=async()=>{}){ const {R,world}=fs,v=r.verts,
     if(any) S.changed.add(name); };
   // the sunlight here falls in at a slant and wants a finer map than its size would give it (not on a computer that is too slow to show the difference)
   const add=R.addArea; R.addArea=async(q,w)=>{ const A=await add(q,w); if(q===r){ R.addArea=add; thin(R,A,r.m.more.solid,lists,sun); const n=matchMedia('(pointer:coarse)').matches||R.scale<.6?2048:3072; if(A.sun.n<n){ R.G.gl.deleteTexture(A.sun.t); A.sun=R.G.shadow(n); A.dirty=true; } } return A; };
-  const up=world.update; world.update=(dt,P)=>{ if(world.here===name) drift(dt,P); up(dt,P); }; }
+  let float=null; const up=world.update; world.update=(dt,P)=>{ if(world.here===name){ drift(dt,P); (float??=afloat(P,R.areas[name]))(dt); } up(dt,P); }; }
