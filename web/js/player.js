@@ -1,0 +1,56 @@
+// First person body: walks, wades, is lifted, swims, dives. Every push it gives the water is a real one.
+import {fwd} from './math.js';
+export function makePlayer(world,o={}){
+  const P={p:[...o.p],v:[0,0,0],yaw:o.yaw,pitch:o.pitch,roll:0,eye:1.56,ey:0,ground:true,swim:0,under:false,wet:0,phase:0,events:[],camY:0,breath:0,lean:0}; const R=.24; P.camY=P.p[1]+P.eye;
+  const push=(...a)=>{ if(!(P.lvl>1)) world.water.push(...a); }, ev=(t,d={})=>P.events.push({t,...d}); const trail=[]; let jam=0,hoist=0,last=[...P.p],drip=0,stroke=0,wasUnder=false,legs=[[...P.p],[...P.p]],side=0,strideFoot=0;
+  const ring=[...Array(8)].map((_,i)=>[Math.cos(i*.7854)*R*.95,Math.sin(i*.7854)*R*.95]); // the body is a column of points that must stay in the open
+  const blocked=(x,y0,y1,z)=>{ const q=world.q; for(const y of [y0+.03,(y0+y1)/2,y1]) { if(!q.in(x,y,z)) return true; for(const [a,b] of ring) if(!q.in(x+a,y,z+b)) return true; } return false; };
+  const under=(x,z,y)=>{ let g=world.q.floor(x,z,y); for(let i=0;i<8;i+=2) g=Math.max(g,world.q.floor(x+ring[i][0]*.55,z+ring[i][1]*.55,y)); return g; };
+  // carried to the same spot of another place, turned by a and lifted by dy, without losing a step
+  P.carry=(f,a,dy)=>{ trail.length=0; const c=Math.cos(a),s=Math.sin(a),mv=p=>{ const q=f([p[0],p[2]]); return [q[0],p[1]+dy,q[1]]; }; P.p=mv(P.p); last=mv(last); legs=legs.map(mv); P.camY+=dy; P.v=[P.v[0]*c-P.v[2]*s,P.v[1],P.v[0]*s+P.v[2]*c]; P.yaw-=a; if(P.cam) P.cam=mv(P.cam); };
+  P.depth=()=>Math.max(0,-P.p[1]);
+  P.update=(dt,inp)=>{
+    P.events.length=0; P.yaw-=inp.lx; P.pitch=Math.max(-1.5,Math.min(1.5,P.pitch-inp.ly));
+    const lvl=world.level?world.level(P.p):0, full=lvl>1; P.lvl=lvl; const imm=Math.max(0,lvl-P.p[1]), deep=Math.min(1,Math.max(0,(imm-1.12)/.22)); P.swim+=(deep-P.swim)*Math.min(1,dt*4); const swimming=imm>1.24;
+    let mx=inp.x,mz=inp.z; const l=Math.hypot(mx,mz); if(l>1){ mx/=l; mz/=l; }
+    const drag=Math.min(1,imm/1.15), top=(swimming?1.25:2.05*(1-.60*drag))*(inp.run?1.55-.25*drag:1);
+    const F=fwd(P.yaw,0),S=[Math.cos(P.yaw),0,-Math.sin(P.yaw)]; let w=[F[0]*mz+S[0]*mx,0,F[2]*mz+S[2]*mx].map(v=>v*top);
+    const headY=P.p[1]+P.eye-lvl, atTop=headY>-.16;
+    if(swimming||P.swim>.5){ // buoyant: rest with the eyes just above the surface
+      const f=fwd(P.yaw,P.pitch); let vy=0; if(mz&&(P.pitch<-.38||!atTop||P.pitch<0&&P.under)){ vy=f[1]*mz*top; const c=Math.cos(P.pitch); w=[F[0]*mz*c+S[0]*mx,0,F[2]*mz*c+S[2]*mx].map(v=>v*top); } if(inp.up) vy+=1.1; if(inp.down) vy-=1.1;
+      const rest=.085; let want=vy; if(full&&!vy) want=0; else if(!vy){ const d=rest-headY; want=headY>-.5?Math.max(-.9,Math.min(.9,d*2.2)):.10; } if(headY>rest+.02&&want>0) want=Math.min(want,(rest+.04-headY)*3); P.v[1]+=(want-P.v[1])*Math.min(1,dt*2.6); P.ground=false;
+    } else { P.v[1]-=9.8*dt*(1-.72*drag); P.v[1]*=1-Math.min(.9,drag*2.2*dt); }
+    const k=swimming?1.9:P.ground?(9-6.2*drag):1.4; for(const i of [0,2]) P.v[i]+=(w[i]-P.v[i])*Math.min(1,dt*k);
+    // body box: upright on land, short when afloat
+    const box=()=>{ const s=P.swim>.5; return s?[P.p[1]+P.eye-.62,P.p[1]+P.eye+.13]:[P.p[1],P.p[1]+P.eye+.12]; };
+    for(const i of [0,2]){ const d=P.v[i]*dt; if(!d) continue; const q=[...P.p]; q[i]+=d; const [a,b]=box(); if(!blocked(q[0],a,b,q[2])){ P.p[i]=q[i]; continue; }
+      if((P.ground||P.swim>.05)&&P.swim<=.5||P.swim>.5){ let up=0; for(let h=.03;h<=.24;h+=.03) if(!blocked(q[0],a+h,b+h,q[2])){ up=h; break; } if(up&&(P.swim<=.5||P.p[1]+up<=-1.0)){ P.p[i]=q[i]; P.p[1]+=up; continue; } if(P.swim>.5){ // feet find the stairs while floating in
+            let top=under(q[0],q[2],b); if(top<-.9&&top>-9&&!blocked(q[0],top+.01,top+P.eye+.12,q[2])&&headY<.2){ P.p[1]=Math.max(P.p[1],top); P.p[i]=q[i]; continue; } } }
+      if(!P.climb&&(mx||mz)&&Math.abs(w[i])>.35*top){ // a ledge up to the waist can be climbed, on land or out of the water
+        hoist+=dt; if(hoist>.28){ const base=P.swim>.5?P.p[1]+P.eye-.62:P.p[1],Y=P.swim>.5?.62:P.p[1]+.80,fx=P.p[0]+(i===0?Math.sign(d)*.3:0),fz=P.p[2]+(i===2?Math.sign(d)*.3:0),g=under(fx,fz,Y); if(g>base+.1&&g<=Y&&!blocked(fx,g+.01,g+P.eye+.12,fz)){ P.p=[fx,g,fz]; P.v=[0,0,0]; P.swim=0; P.ground=true; P.rise=1; hoist=0; ev('land',{v:1.2}); break; } } }
+      { // caught on a door jamb or a corner: ease round it instead of stopping dead
+        const j=2-i,k=Math.min(.03,Math.abs(d)*.9); let go=0; for(let o=.05;o<=.45&&!go;o+=.05) for(const g of [1,-1]){ const t=[...q]; t[j]+=g*o; const m=[...P.p]; m[j]+=g*k; if(!blocked(t[0],a,b,t[2])&&!blocked(m[0],a,b,m[2])){ go=g; break; } } if(go&&Math.abs(d)>.002) P.p[j]+=go*k; }
+      P.v[i]*=.6; if(Math.abs(P.v[i])<.05) P.v[i]=0; }
+    { const d=P.v[1]*dt,[a,b]=box(); if(d<0){ const g=under(P.p[0],P.p[2],a+.2); if(g>a+d-1e-6){ const off=a-P.p[1]; const vy=P.v[1]; P.p[1]=g-off; if(!P.ground&&vy<-2.2) ev('land',{v:-vy}); P.v[1]=0; P.ground=P.swim<=.5; } else { P.p[1]+=d; P.ground=false; } }
+      else { if(!blocked(P.p[0],a+d,b+d,P.p[2])) P.p[1]+=d; else P.v[1]=Math.min(0,P.v[1]); }
+      if(!P.ground&&P.swim<=.5&&!swimming){ const g=under(P.p[0],P.p[2],P.p[1]+.02); if(g>P.p[1]-.21&&P.v[1]<=0&&P.v[1]>-1.6){ P.p[1]=g; P.ground=true; P.v[1]=0; } } }
+    if(P.swim>.5&&headY>-.35&&!full){ // shallow enough to stand: find the floor under the chest and put the feet down
+      const g=under(P.p[0],P.p[2],P.p[1]+P.eye-.5); if(g>-1.05&&!blocked(P.p[0],g+.01,g+P.eye+.12,P.p[2])){ P.p[1]=g; P.v[1]=0; P.swim=0; P.ground=true; P.rise=1; } }
+    // never let the building keep anyone: wedged on every side, the body slips back the way it came
+    if(Math.hypot(P.p[0]-(trail[0]?.[0]??9e9),P.p[2]-(trail[0]?.[2]??0))>.2){ trail.unshift([...P.p]); if(trail.length>40) trail.pop(); } if((mx||mz)&&Math.hypot(P.p[0]-last[0],P.p[2]-last[2])<.002){ jam+=dt; if(jam>1){ const [a,b]=box(); let free=false; for(let i=0;i<12&&!free;i++) for(const h of [0,.12,.24]) if(!blocked(P.p[0]+Math.cos(i*.524)*.05,a+h,b+h,P.p[2]+Math.sin(i*.524)*.05)){ free=true; break; } if(!free||jam>9){ const t=trail.splice(0,free?6:2).pop(); if(t){ P.p=[...t]; P.v=[0,0,0]; } jam=free?0:.8; } } } else jam=0;
+    const sp=Math.hypot(P.p[0]-last[0],P.p[2]-last[2])/Math.max(dt,1e-3), dx=P.p[0]-last[0],dz=P.p[2]-last[2];
+    // legs: a stance foot rests, the other swings forward and carries water with it
+    const imm2=Math.max(0,lvl-P.p[1]); if(P.swim<.5&&P.ground){ const stride=.66-.12*drag; P.phase+=Math.hypot(dx,dz)/stride; const st=Math.floor(P.phase); if(st!==strideFoot){ strideFoot=st; side=st&1; ev('step',{depth:imm2,wet:P.wet,run:!!inp.run,sp}); if(imm2>.005){ const e=legs[side]; for(let i=0;i<5;i++){ const a=Math.random()*6.28,r=.10+.22*Math.random(); push(e[0]+Math.cos(a)*r,e[2]+Math.sin(a)*r,.038+.03*Math.random(),(i&1?1:-1)*(.006+.012*Math.random())*Math.min(1,imm2/.15)*Math.min(1.3,.3+sp/1.6)); } push(e[0],e[2],.10,-.010-.012*Math.min(1,sp/2)); } }
+      if(imm2>.01&&sp>.05){ const u=P.phase-st, ux=dx/(Math.hypot(dx,dz)||1),uz=dz/(Math.hypot(dx,dz)||1); for(const s of [0,1]){ const off=(s?1:-1)*.10,swing=s!==side; const k=swing?-.33+.66*u:.33-.66*u; const n=[P.p[0]+S[0]*off+ux*k,0,P.p[2]+S[2]*off+uz*k],o=legs[s],m=Math.hypot(n[0]-o[0],n[2]-o[2]); if(m<.4&&m>.002){ const a=Math.min(.026,.22*m)*(swing?1:.35)*Math.min(1,imm2/.2+.3); push(n[0]+ux*.05,n[2]+uz*.05,.075,a); push(o[0]-ux*.05,o[2]-uz*.05,.095,-a*.66); } legs[s]=n; } } }
+    if(P.swim>.4){ const near=full?0:Math.max(0,1-Math.abs(P.p[1]+P.eye-.05)/.55); if(near>0&&sp>.08){ const a=.007*near*Math.min(1.4,sp); push(P.p[0]+dx/dt*.18,P.p[2]+dz/dt*.18,.17,a); push(P.p[0]-dx/dt*.25,P.p[2]-dz/dt*.25,.22,-a*.6); }
+      stroke+=dt*(sp>.15?1:.0); if(stroke>1.15){ stroke=0; side^=1; ev('stroke',{under:P.under}); if(near>.2) for(const s of [-1,1]) push(P.p[0]+S[0]*.42*s+F[0]*.45,P.p[2]+S[2]*.42*s+F[2]*.45,.13,-.024*near); } }
+    { const e=y=>world.q.in(P.p[0],y+P.eye,P.p[2]); if(!e(P.p[1])){ let k=0; if(P.swim>.3) for(let i=1;i<9&&!k;i++) k=e(P.p[1]-i*.05)?-i*.05:e(P.p[1]+i*.05)?i*.05:0; if(k){ P.p[1]+=k; if(P.v[1]*k<0) P.v[1]=0; } else if(e(last[1])&&world.q.in(last[0],last[1]+P.eye,last[2])){ P.p=[...last]; P.v[1]=Math.min(0,P.v[1]); } } } // the head needs room too
+    if(P.sp>.6) hoist=0; const camT=P.p[1]+P.eye, bob=P.swim<.5&&P.ground?Math.abs(Math.sin(P.phase*Math.PI))*.022*Math.min(1,sp/1.6):0; P.rise=Math.max(0,(P.rise||0)-dt*.7); P.camY+=(camT-P.camY)*Math.min(1,dt*(P.rise>0?3:P.swim>.3?14:11)); if(P.camY<P.p[1]+.25) P.camY=P.p[1]+.25; // the eye never lags inside a floor
+    const cy=P.camY-bob; P.under=cy<lvl; if(P.under!==wasUnder){ wasUnder=P.under; const s=Math.min(1.6,.5+Math.abs(P.v[1])); ev(P.under?'dive':'surface',{s}); if(world.sheetHit) world.sheetHit(P); else push(P.p[0],P.p[2],.24,(P.under?-.055:.045)*s); if(!world.sheetHit) push(P.p[0]+F[0]*.3,P.p[2]+F[2]*.3,.14,(P.under?.03:-.028)*s); }
+    // water carried out drips back
+    if(imm2>.05) P.wet=Math.min(1,Math.max(P.wet,Math.min(1,imm2/1.3+.12))); else P.wet=Math.max(0,P.wet-dt*.022);
+    if(P.wet>.05&&cy>.1&&imm2<1.0){ drip-=dt*(P.wet*P.wet*9+.6); if(drip<0){ drip=.4+Math.random(); const a=Math.random()*6.28,r=.12+.16*Math.random(),x=P.p[0]+Math.cos(a)*r,z=P.p[2]+Math.sin(a)*r; ev('drip',{x,z,water:imm2>.01}); if(imm2>.01) push(x,z,.045,-.006-.004*Math.random()); } }
+    P.roll+=((P.swim>.5?-mx*.03:0)-P.roll)*Math.min(1,dt*3); P.sp=sp; P.imm=imm2; last=[...P.p]; P.cam=[P.p[0],cy,P.p[2]];
+  };
+  return P;
+}

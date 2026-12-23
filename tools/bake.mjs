@@ -1,0 +1,29 @@
+// node tools/bake.mjs <area> [spp]   ->  web/data/<area>.bin
+// file: u32 lmW,lmH,nTubeVerts,gx,gy,gz ; f32 x0,y0,z0,step ; RGB9E5 lightmap ; RGB9E5 tube colours ; RGB9E5 probe grid
+import fs from 'fs'; import {execFileSync as X} from 'child_process'; import path from 'path';
+import {SUN,SUN_RGB,SIGMA,DEEP} from '../web/js/light.js'; import {AREAS} from '../web/js/areas.js';
+const IN='/tmp/in-'+(process.argv[2]||'main')+'.bin',OUT='/tmp/out-'+(process.argv[2]||'main')+'.bin';
+const root=path.dirname(new URL(import.meta.url).pathname), name=process.argv[2]||'main', spp=+(process.argv[3]||128), A=AREAS[name];
+X('g++',['-O3','-march=native','-ffast-math','-pthread','-o','/tmp/bake-'+name,root+'/bake.cpp'],{stdio:['ignore','inherit','ignore']});
+const g=A.probes, m=A.build(), S=m.bakeSamples(), T=m.bakeTris(), dims=[0,1,2].map(i=>Math.ceil((g.max[i]-g.min[i])/g.step)+1), P=[];
+for(let k=0;k<dims[2];k++)for(let j=0;j<dims[1];j++)for(let i=0;i<dims[0];i++)P.push(g.min[0]+i*g.step,g.min[1]+j*g.step+1e-3,g.min[2]+k*g.step,0,0,0,0);
+const n=S.data.length/7,np=P.length/7, all=new Float32Array(S.data.length+P.length); all.set(S.data); all.set(P,S.data.length);
+fs.writeFileSync(IN,Buffer.concat([Buffer.from(new Int32Array([T.length/15,n+np]).buffer),Buffer.from(new Float32Array([...SUN,...SUN_RGB,...SIGMA,...DEEP]).buffer),Buffer.from(T.buffer),Buffer.from(all.buffer)]));
+console.time('trace'); X('/tmp/bake-'+name,[IN,OUT,String(spp),...(A.full?['full']:[])],{stdio:'inherit'}); console.timeEnd('trace');
+const b=fs.readFileSync(OUT), o=new Float32Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length));
+const enc=(r,g,b)=>{ const mx=Math.max(r,g,b,1e-9); let e=Math.max(-16,Math.floor(Math.log2(mx)))+1+15, d=2**(e-24); if(Math.round(mx/d)===512){d*=2;e++;} const q=v=>Math.min(511,Math.max(0,Math.round(v/d))); return (q(r)|q(g)<<9|q(b)<<18|e<<27)>>>0; };
+const lit=[]; const W=m.lmW,H=m.lmH,lm=new Float32Array(W*H*3); let off=0;
+off=S.nq; for(const q of m.quads.flatMap(k=>k.rects)){ const w=q.lw,h=q.lh,N=w*h; let any=0; let c=new Float32Array(N*3),ok=new Uint8Array(N),se=new Float32Array(N); for(let i=0;i<N;i++){ const at=q.map?q.map[i]:q.off+i; if(at<0){ se[i]=1; continue; } const k=at*5; se[i]=o[k+4]; const bf=o[k+3]>=2?(any=1,o[k+3]-2):o[k+3]; ok[i]=bf<.35?1:0; for(let j=0;j<3;j++)c[i*3+j]=o[k+j]; }
+  lit.push(any); if(ok.some(v=>v)) for(let it=0;it<64&&ok.some(v=>!v);it++){ const nk=ok.slice(); for(let y=0;y<h;y++)for(let x=0;x<w;x++){ const i=y*w+x; if(ok[i])continue; let s=[0,0,0],cn=0; for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){ const X=x+u,Y=y+v; if(X<0||Y<0||X>=w||Y>=h||!ok[Y*w+X])continue; cn++; for(let j=0;j<3;j++)s[j]+=c[(Y*w+X)*3+j]; } if(cn){ nk[i]=1; for(let j=0;j<3;j++)c[i*3+j]=s[j]/cn; } } ok=nk; }
+  // single lucky paths leave bright specks: a texel far above its ring is replaced
+  for(let it=0;it<2;it++){ const d=c.slice(); for(let y=0;y<h;y++)for(let x=0;x<w;x++){ const i=y*w+x,l0=c[i*3]+c[i*3+1]+c[i*3+2],L=[]; for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++){ const X=x+u,Y=y+v; if(X<0||Y<0||X>=w||Y>=h||(!u&&!v))continue; const k=Y*w+X; L.push([c[k*3]+c[k*3+1]+c[k*3+2],k]); } if(L.length<5)continue; L.sort((a,b)=>a[0]-b[0]); const q=L[Math.floor(L.length*.72)],md=L[L.length>>1]; if(l0>q[0]*1.45+.004){ for(let j=0;j<3;j++)d[i*3+j]=c[md[1]*3+j]; se[i]=se[md[1]]; } } c=d; }
+  // smoothing guided by the measured noise: contact shadows stay, grain goes
+  for(let it=0;it<4;it++){ const st=[1,2,1,1][it],r=it===3?1:3,ns=[2.6,1.6,1.2,.8][it],d=new Float32Array(N*3); for(let y=0;y<h;y++)for(let x=0;x<w;x++){ const i0=y*w+x,i=i0*3,l0=c[i]+c[i+1]+c[i+2]; let nz=0,nn=0; for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){ const X=x+u,Y=y+v; if(X<0||Y<0||X>=w||Y>=h)continue; nz+=se[Y*w+X]; nn++; } const sg=nz/nn*ns+l0*.035+.002; let s0=0,s1=0,s2=0,sw=0; for(let v=-r;v<=r;v++)for(let u=-r;u<=r;u++){ const X=x+u*st,Y=y+v*st; if(X<0||Y<0||X>=w||Y>=h)continue; const k=(Y*w+X)*3,l=c[k]+c[k+1]+c[k+2],dl=(l-l0)/sg,wt=Math.exp(-(u*u+v*v)/(r*r*.9)-dl*dl*.5); s0+=c[k]*wt;s1+=c[k+1]*wt;s2+=c[k+2]*wt;sw+=wt; } d[i]=s0/sw;d[i+1]=s1/sw;d[i+2]=s2/sw; } c=d; }
+  for(let y=-1;y<=h;y++)for(let x=-1;x<=w;x++){ const X=q.lx+x,Y=q.ly+y; if(X<0||Y<0||X>=W||Y>=H)continue; const i=(Math.min(h-1,Math.max(0,y))*w+Math.min(w-1,Math.max(0,x)))*3; for(let j=0;j<3;j++)lm[(Y*W+X)*3+j]=c[i+j]; } }
+const pack=(f,n)=>{ const u=new Uint32Array(n); for(let i=0;i<n;i++)u[i]=enc(f[i*3],f[i*3+1],f[i*3+2]); return Buffer.from(u.buffer); };
+const nt=n-off,tv=new Float32Array(nt*3); for(let i=0;i<nt;i++)for(let j=0;j<3;j++)tv[i*3+j]=o[(off+i)*5+j];
+// probes buried in walls take their neighbours' light
+const pr=new Float32Array(np*3),pk=new Uint8Array(np); for(let i=0;i<np;i++){ pk[i]=o[(n+i)*5+3]<.4?1:0; for(let j=0;j<3;j++)pr[i*3+j]=o[(n+i)*5+j]; }
+for(let it=0;it<4;it++){ const nk=pk.slice(); for(let z=0;z<dims[2];z++)for(let y=0;y<dims[1];y++)for(let x=0;x<dims[0];x++){ const i=x+dims[0]*(y+dims[1]*z); if(pk[i])continue; let s=[0,0,0],c=0; for(const [a,b,d] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){ const X=x+a,Y=y+b,Z=z+d; if(X<0||Y<0||Z<0||X>=dims[0]||Y>=dims[1]||Z>=dims[2])continue; const k=X+dims[0]*(Y+dims[1]*Z); if(!pk[k])continue; c++; for(let j=0;j<3;j++)s[j]+=pr[k*3+j]; } if(c){ nk[i]=1; for(let j=0;j<3;j++)pr[i*3+j]=s[j]/c; } } pk.set(nk); }
+const out=Buffer.concat([Buffer.from(new Uint32Array([W,H,nt,...dims]).buffer),Buffer.from(new Float32Array([...g.min,g.step]).buffer),pack(lm,W*H),pack(tv,nt),pack(pr,np),Buffer.from(lit)]);
+fs.mkdirSync(root+'/../web/data',{recursive:true}); fs.writeFileSync(`${root}/../web/data/${name}.bin`,out); let a=0; for(const v of lm)a+=v; console.log('sunless patches',lit.filter(v=>!v).length,'of',lit.length); console.log('lightmap',W,H,'mean',(a/lm.length).toFixed(3),'probes',dims.join('x'),'bytes',out.length);

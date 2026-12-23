@@ -1,0 +1,2 @@
+// node tools/map.mjs <export of places.js> out.json : outlines of every hollow, for a look from above
+import fs from 'fs'; import * as P from '../web/js/places.js'; const k=P[process.argv[2]](); const c=k.c; fs.writeFileSync(process.argv[3],JSON.stringify({v:c.v.map(v=>({p:v.poly,y:v.f(...v.poly[0]),h:v.c(...v.poly[0]),t:v.tag})),b:c.blocks.map(v=>({p:v.poly,y:v.f(...v.poly[0]),h:v.c(...v.poly[0]),t:v.tag})),x:k.exits.map(x=>({p:x.p,y:x.y,k:x.kind,to:x.to}))})); console.log(c.v.length,'hollows',c.blocks.length,'blocks');
