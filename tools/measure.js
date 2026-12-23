@@ -1,0 +1,17 @@
+// Run in the open page's console: await import('../tools/measure.js') ; then await __run(60) or await __prof(6)
+// A hidden page gets one frame a second. This drives the page's own loop as fast as the graphics chip finishes, never above 62 a second,
+// and never lets more than two frames queue, as the browser would. __run gives frame times, __prof the cost of each pass.
+const gl=__fs.R.G.gl,iv=[],cpu=[];
+if(!window.__pumping){ window.__pumping=1; const ch=new MessageChannel(); let q=[],fence=[],last=performance.now(); window.requestAnimationFrame=f=>{ q.push(f); return 1; };
+  ch.port1.onmessage=()=>{ const now=performance.now(); while(fence.length){ if(gl.clientWaitSync(fence[0],gl.SYNC_FLUSH_COMMANDS_BIT,0)===gl.TIMEOUT_EXPIRED) break; gl.deleteSync(fence.shift()); }
+    if(fence.length<2&&q.length&&now-last>=16){ iv.push(now-last); last=now; const c=q.splice(0); for(const f of c) f(now); fence.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)); gl.flush(); cpu.push(performance.now()-now); } ch.port2.postMessage(0); }; ch.port2.postMessage(0); }
+const f=a=>{ const s=[...a].sort((x,y)=>x-y),n=s.length,r=v=>+v.toFixed(1); return n?{n,fps:r(1000*n/s.reduce((x,y)=>x+y,0)),mean:r(s.reduce((x,y)=>x+y,0)/n),p50:r(s[n>>1]),p95:r(s[n*.95|0]),p99:r(s[n*.99|0]),max:r(s[n-1])}:0; };
+window.__stat=()=>{ const r={ms:f(iv),cpu:f(cpu),q:+__fs.R.scale.toFixed(2),tris:__fs.R.stats.tris|0,here:__fs.world.here,p:__fs.P.p.map(v=>+v.toFixed(1)),areas:Object.keys(__fs.R.areas).length,tiles:__fs.R.water.tiles}; iv.length=cpu.length=0; return r; };
+window.__run=async s=>{ __stat(); await new Promise(r=>setTimeout(r,s*1000)); return __stat(); };
+window.__prof=async(sec=6)=>{ const ext=gl.getExtension('EXT_disjoint_timer_query_webgl2'),names=new Map(),K=[['uShift','sim'],['uTexel','caustic'],['uSplit','post'],['uFar','water'],['uTh;','down'],['float L(vec3 c)','fxaa'],['w12=','upscale'],['openAir','sky'],['uEnvK;void main(){vec3 E','panes'],['uMir,','shadow']];
+  const nameOf=p=>{ if(!names.has(p)){ const s=gl.getAttachedShaders(p).map(x=>gl.getShaderSource(x)).join('\n'); names.set(p,s.includes('uBoard')?(s.includes('#define INST')?'things':'walls'):(K.find(k=>s.includes(k[0]))||[0,'?'])[1]); } return names.get(p); };
+  const agg={},pend=[]; let cur=null,vp=0,W=0; const o={u:gl.useProgram,v:gl.viewport,b:gl.blitFramebuffer},end=()=>{ if(cur){ gl.endQuery(ext.TIME_ELAPSED_EXT); pend.push(cur); cur=null; } },beg=k=>{ end(); const q=gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT,q); cur={q,k}; };
+  const pass=()=>{ const r=vp/(__fs.R.scale*gl.canvas.width); return Math.abs(r-1)<.02?'main':Math.abs(r-.8)<.02?'under':Math.abs(r-.55)<.02?'mirror':''; };
+  gl.useProgram=p=>{ beg(nameOf(p)+' '+pass()); o.u.call(gl,p); }; gl.viewport=(x,y,w,h)=>{ vp=w; o.v.call(gl,x,y,w,h); }; gl.blitFramebuffer=(...a)=>{ beg('resolve '+pass()); o.b.apply(gl,a); };
+  const n0=iv.length,t0=performance.now(); while(performance.now()-t0<sec*1000){ await new Promise(r=>setTimeout(r,1000)); for(let i=pend.length-1;i>=0;i--){ const p=pend[i]; if(gl.getQueryParameter(p.q,gl.QUERY_RESULT_AVAILABLE)){ agg[p.k]=(agg[p.k]||0)+gl.getQueryParameter(p.q,gl.QUERY_RESULT)/1e6; gl.deleteQuery(p.q); pend.splice(i,1); } } }
+  const n=iv.length-n0; end(); delete gl.useProgram; delete gl.viewport; delete gl.blitFramebuffer; const r=Object.entries(agg).map(([k,v])=>[k,+(v/n).toFixed(2)]).sort((a,b)=>b[1]-a[1]); return {frames:n,total:+r.reduce((s,x)=>s+x[1],0).toFixed(1),q:+__fs.R.scale.toFixed(2),r}; };
