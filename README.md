@@ -117,14 +117,14 @@ export function plan(){ const k=new Kit('名字');
 
 ## 第三輪（進行中，分支 `round3`）
 
-**下一個確切動作：** 在筆電的 Claude 瀏覽器面板開 `https://rawcdn.githack.com/yangkou990716-hub/flooded-school/<commit>/web/index.html`，照 `tools/measure.js`、`play.js` 量第一步五分鐘的幀數；同時開始第三步（`web/js/strange.js`）。
+**下一個確切動作：** 寫 `web/js/strange.js`（第三步的東西和位置，清單在下面「第三步」），接到 `world.js` 的 `W.arrive`；圖都畫好了，在 `data/marks.jpg`，位置在 `marks.js`。
 
 第三輪不做圖書館：另一個聊天在分支 `library` 做。樓梯間在分支 `stairwell`。兩個分支都不要碰，`web/js/areas.js` 和 `kit.js` 的 `CON` 也不要改。
 
 | 步驟 | 狀態 |
 |---|---|
 | 1 它在我背後變了 | 畫面和 `behind.mjs` 都過（在場時變 27 次，看得到 0 次）；幀數還沒量 |
-| 3 安靜的怪東西 | 還沒開始 |
+| 3 安靜的怪東西 | 進行中：圖畫好了，模型和擺放還沒寫 |
 | 4 經得起近看 | 還沒開始 |
 
 ### 第一步：它在我背後變了
@@ -133,6 +133,21 @@ export function plan(){ const k=new Kit('名字');
 - 水位升高 0.15 公尺（少一階）：不重建幾何，也不重烤。整個地方往下畫 0.15（`uLv`），光照照原本的位置讀；原本在水面上、現在被淹的那一條在新水面切開（`render.js` 的 `crossed`、`shaders.js` 的 `uCl.z`）。有水的連接道（`ramp`、`wade`、`dive`）兩邊水位一定一樣高，所以走過去時水不會跳。
 - 門：`Kit.door` 的門扇自己是一份（`leaf`），關著時用原本烤好的樣子，打開時換成一片活的門（`leafMesh`）。
 - 黑板數字：`tools/art/marks.py` 從 `boards.jpg` 擦掉舊數字再寫新的，存在 `data/marks.jpg`；位置在 `marks.js`。其他字都沒動。
+
+### 第三步：安靜的怪東西
+
+每個地方最多一件，只出現在全校的一個節點（`nd.odd`），其餘房間沒有。計畫：
+
+| 地方 | 東西 |
+|---|---|
+| main | 濕腳印從水裡走上來，走到一面空牆前，兩腳併攏停住 |
+| k2 | 椅子一張疊一張，從淹沒的地板疊出水面 |
+| k3 | 一張桌子面向後牆，椅子是濕的，椅下一灘水 |
+| k4 | 團體照，中排空一個位子 |
+| s1 | 水邊排好的室內鞋 |
+| s4 | 轉角後面很近的地方，一把撐開的傘。全校只有一次，回來就沒了 |
+| s5 | 門柱上的身高刻度，最後一格太高 |
+| s6 | 紙船，全部朝著你進來的那個門 |
 
 ## 進度
 
