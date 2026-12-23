@@ -16,14 +16,17 @@ export function thin(R,A,walls,lists,sun){ const G=R.G,gl=G.gl,use=G.use,EL=gl.E
   G.use=(P,v)=>{ if(v){ if(v.uMode!==undefined&&v.uLM===A.lm){ S=v; Q=P; turn++; } else if(v.uMir!==undefined){ S=null; const n=(v.uMir?A.mir:A.sun).n; box=spot&&v.uSunWin===A.win?{k:v.uMir?1:0,b:[spot[0]/n,spot[1]/n,(spot[0]+spot[2])/n,(spot[1]+spot[3])/n]}:null; } } spot=null;
     if(hush){ gl.drawElements=draw; hush=false; } if(v&&v.uFar!==undefined&&blind()){ hush=true; gl.drawElements=()=>{}; } use(P,v); };
   const usual=new Map(),plain=P=>{ if(!usual.has(P)) usual.set(P,gl.getAttachedShaders(P.p).some(h=>gl.getShaderSource(h)===FS)); return usual.get(P); };
+  // The renderer makes its pictures as large as the window could ever need, and on a slow computer draws in a corner of them. But when the edges have been smoothed, Direct3D goes over the whole of such a picture, six times a frame while the
+  // lens floats. So as long as the corner is all that is used, the pictures are made as small as that. size: how much of the full size they have. A change costs one beat of the screen: it waits until the resolution has settled and frames come slowly
+  let size=1,need=1,still=0,pace=0; const fit=(k,dt)=>{ pace+=(dt-pace)*.05; if(Math.abs(k-need)<.004) still+=dt; else { need=k; still=0; } if(k>size+.004) size=Math.min(1,k*1.2); else if(k<size*.97&&still>1.5&&pace>.02) size=k; return size; };
   // Once a frame. The books that drift need their shadows drawn anew: only those that the sun can come to, and nobody sees it if that waits a little.
   // While the lens floats in the surface, the renderer draws the world above it and the one below, and the last step takes for every point of the lens whichever that point is in. seen: which rows of the picture can
   // show each of the two, with waves of seven centimetres (swimming makes five). The lens is as large there as the last step takes it to be: eleven centimetres before the eye. y: how high the eye is above the water
   // dull: the side (1 above, -1 below) from which the surface itself is in none of those rows. What is mirrored in it or shines through it need not be made then, nor copied, nor the surface be drawn
-  let y=9,next=0,seen=null,dull=0,busy=false; const frame=R.frame; R.frame=(cam,W,H,...a)=>{ y=cam.p[1]-(A.lv||0); busy=false; const L=A.patches;
+  let y=9,next=0,seen=null,dull=0,busy=false; const frame=R.frame; R.frame=(cam,W,H,dt,fbo=null,w=W,h=H)=>{ y=cam.p[1]-(A.lv||0); busy=false; const L=A.patches,s=fit(w/W,dt);
     if(L.length&&!A.dirty){ let j=0; for(const p of L) if(p[0]<0||p[0]>12.9||p[2]<0||p[2]>25.3||sun([p[0]-.45,p[1]-.1,p[2]-.45],[p[0]+.45,p[1]+.9,p[2]+.45])) L[j++]=p; L.length=j; if(j){ const t=performance.now(); if(t<next) A.shT=t; else { A.shT=0; next=t+110; } } }
     if(R.area===A&&Math.abs(y)<.13&&!cam.lens){ const t=Math.tan((cam.fov||1.13)/2),at=w=>((w-y)/.11-Math.sin(cam.pitch))/Math.cos(cam.pitch)/t,m=.05+Math.abs(Math.sin(cam.roll||0))*W/H,flat=-Math.tan(cam.pitch)/t; seen={dry:[Math.max(-1,at(-.07)-m),1],wet:[-1,Math.min(1,at(.07)+m)]}; dull=seen.wet[1]<flat-m?-1:seen.dry[0]>flat+m?1:0; }
-    const r=frame(cam,W,H,...a); seen=null; dull=0; y=9; return r; };
+    const r=s<1?frame(cam,Math.max(w,Math.ceil(W*s)),Math.max(h,Math.ceil(H*s)),dt,fbo,w,h):frame(cam,W,H,dt,fbo,w,h); seen=null; dull=0; y=9; return r; };
   const blind=()=>dull&&S&&S.uEye[1]*dull>0; gl.blitFramebuffer=(...a)=>{ if(!(blind()&&S.uMode>0)) blit.apply(gl,a); };
   // whatever comes in the other rows is stopped before it costs anything: a sheet of the colour of the water (or of the air) right before the eye
   const sheet=G.prog('#version 300 es\nuniform vec2 uR;void main(){gl_Position=vec4((gl_VertexID&1)==0?-1.:1.,gl_VertexID<2?uR.x:uR.y,-1.,1.);}','#version 300 es\nprecision highp float;uniform vec3 uC;out vec4 o;void main(){o=vec4(uC,40.);}');
