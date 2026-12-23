@@ -218,5 +218,5 @@ export async function live(fs,r,rest=async()=>{}){ const {R,world}=fs,v=r.verts,
         const nx=b.x+b.vx*dt,ny=b.y+b.vy*dt,nz=b.z+b.vz*dt,q=world.q,free=(x,y,z)=>!q||q.in(x,y,z)&&q.in(x+.13,y,z)&&q.in(x-.13,y,z)&&q.in(x,y,z+.13)&&q.in(x,y,z-.13)&&q.in(x,y-.1,z); if(free(nx,b.y,b.z)) b.x=nx; else b.vx*=-.4; if(free(b.x,b.y,nz)) b.z=nz; else b.vz*=-.4; if(ny<-.12&&free(b.x,ny,b.z)) b.y=ny; else b.vy*=-.4; b.yaw+=b.w*dt; b.pitch+=b.wp*dt; b.roll+=(b.w*.5-b.wp*.3)*dt; any=true; } }
     if(any) S.changed.add(name); };
   // the sunlight here falls in at a slant and wants a finer map than its size would give it
-  const add=R.addArea; R.addArea=async(q,w)=>{ const A=await add(q,w); if(q===r){ R.addArea=add; thin(R,A,r.m.more.solid,lists); const n=matchMedia('(pointer:coarse)').matches?2048:3072; if(A.sun.n<n){ R.G.gl.deleteTexture(A.sun.t); A.sun=R.G.shadow(n); A.dirty=true; } } return A; };
+  const add=R.addArea; R.addArea=async(q,w)=>{ const A=await add(q,w); if(q===r){ R.addArea=add; thin(R,A,r.m.more.solid,lists,sun); const n=matchMedia('(pointer:coarse)').matches?2048:3072; if(A.sun.n<n){ R.G.gl.deleteTexture(A.sun.t); A.sun=R.G.shadow(n); A.dirty=true; } } return A; };
   const up=world.update; world.update=(dt,P)=>{ if(world.here===name) drift(dt,P); up(dt,P); }; }
