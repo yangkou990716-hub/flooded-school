@@ -1,7 +1,7 @@
 // Plays by itself, so that five minutes of play can be measured the same way every time. After measure.js:
 //   await import('../tools/play.js'); __play(300)   and later   __played
 // It wanders, looks about, and every 15 seconds takes one of the ways on. Each entry: a minute's frame times. slow: frames over 50 ms, with where.
-window.__play=(sec=300,seed=7)=>{ const {P,I,world:w,R}=__fs; let sd=seed; const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; }; const t0=performance.now(),was=I.poll,C=__play.CON;
+window.__play=(sec=300,seed=7)=>{  const {P,I,world:w,R}=__fs; let sd=seed; const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; }; const t0=performance.now(),was=I.poll,C=__play.CON;
   let yaw=P.yaw,turn=0,last=[0,0,0],still=0,ways=0,go=null,next=15,lt=t0,minute=1; const S=window.__played={sec,done:false,minutes:[],slow:[],crossed:0,places:{}}; const all=[]; __stat();
   I.poll=()=>{ const now=performance.now(),t=(now-t0)/1000,dt=Math.min(.1,(now-lt)/1000); lt=now; all.push(now); const p=P.p; let look=0; S.places[w.here]=(S.places[w.here]||0)+dt;
     const n=all.length; if(n>1){ const ms=now-all[n-2]; if(ms>50) S.slow.push([+t.toFixed(1),Math.round(ms),w.here,...p.map(v=>+v.toFixed(1)),Object.keys(R.areas).length]); }

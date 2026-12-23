@@ -33,7 +33,7 @@ async function boot(){
   const max=phone?1.1e6:1.3e6; let W=0,H=0,w=0,h=0,q=phone?.8:.66;
   const size=()=>{ const d=Math.min(devicePixelRatio||1,phone?2:1.5),x=innerWidth*d,y=innerHeight*d,k=Math.min(1,Math.sqrt(max/(x*y))); W=Math.max(16,Math.round(x*k)); H=Math.max(16,Math.round(y*k)); fit(); };
   const fit=()=>{ R.scale=q; w=Math.max(16,Math.round(W*q)); h=Math.max(16,Math.round(H*q)); if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; } }; size(); addEventListener('resize',size);
-  let ema=22,hold=0; const adapt=raw=>{ if(raw>200) return; ema+=(Math.min(raw,70)-ema)*.05; hold+=raw; if(hold<900) return; const was=q; if(ema>21) q=Math.max(.5,q*(ema>27?.88:.95)); else if(ema<17.4&&hold>5000) q=Math.min(1,q*1.05); // aims just under the screen's own beat, so that no frame has to wait for the next one
+  let ema=22,hold=0; const adapt=raw=>{ if(raw>200) return; ema+=(Math.min(raw,70)-ema)*.05; hold+=raw; if(hold<900) return; const was=q; if(ema>19) q=Math.max(.5,q*(ema>27?.88:.95)); else if(ema<17.4&&hold>5000) q=Math.min(1,q*1.05); // aims just under the screen's own beat, so that no frame has to wait for the next one
     if(Math.abs(q-was)>.005){ fit(); hold=0; } };
 
   // #wade walks the same loop by itself, so the frame rate can be read while wading

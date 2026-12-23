@@ -11,6 +11,8 @@ const vec3 SUN=${v3(SUN)},SUNC=${v3(SUN_RGB)},SIG=${v3(SIGMA)},DEEP=${v3(DEEP)},
 const float RSUN=${RS.toFixed(6)},TSUN=${TS.toFixed(6)},PI=3.14159265,ZD=${DOORPLANE.toFixed(3)},ZWIN=${WINPLANE.toFixed(3)};
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+// what a mirror shows when the tubes burn at k: the picture drawn with them out, and their share, which takes its hue from that picture
+vec3 mirrored(vec4 e,float k){return e.rgb+vec3(.976,1.04,.945)*(e.a*k)*clamp(e.rgb/(dot(e.rgb,vec3(.3333))+1e-5),.35,2.2);}
 vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s;}
@@ -107,7 +109,7 @@ uniform vec2 uCl;void main(){
  if(vP.y*uSide<0.)discard;
 #endif
  gX=dFdx(vUv);gY=dFdy(vUv);fw=abs(gX)+abs(gY);
- int mat=int(vM.x+.5);bool shade=mat>=128;if(shade)mat-=128;bool outd=mat>=64;if(outd)mat-=64;float tint=vM.y;vec3 N=normalize(vN);vec3 alb=vec3(.6);float gl=.0,met=0.;vec3 emi=vec3(0);
+ int mat=int(vM.x+.5);bool shade=mat>=128;if(shade)mat-=128;bool outd=mat>=64;if(outd)mat-=64;float tint=vM.y;vec3 N=normalize(vN);vec3 alb=vec3(.6);float gl=.0,met=0.;vec3 emi=vec3(0),tube=vec3(0);
  vec3 E=uMode==2?vec3(uEye.x,-uEye.y,uEye.z):uEye;vec3 V=normalize(E-vP);float dist=length(E-vP);
  vec4 dirt=texture(uTex,vec3(vP.xz*.23+vP.y*.11+.37,5.));
  if(mat==0){ // terrazzo in poured panels with thin brass strips
@@ -129,7 +131,7 @@ uniform vec2 uCl;void main(){
  }else if(mat==6){vec4 t=tx(4.,vUv,vec2(1.));alb=t.rgb*mix(.86,1.05,dirt.a);gl=t.a*.4;
  }else if(mat==7){alb=vec3(.12,.115,.105);gl=.15;
  }else if(mat==8){ // patterned glass, lit from the room behind
-  vec2 g=vUv*90.;float b=vn(g)*.5+vn(g*2.1)*.5;alb=vec3(.10);emi=vC;gl=.5;emi=vec3(0);float sh=smoothstep(.0,1.,fract(vUv.y));emi=tint>.97?vec3(3.3,3.5,3.2)/(.82+.36*b)/(.75+.35*vn(vUv*vec2(1.7,1.1)+vP.xz*.7)):(tint>.92&&tint<.94?vec3(.42,2.1,1.15):tint>.9?vec3(1.5,1.38,1.12):tint>.5?vec3(.16,.13,.10):tint>.4?vec3(.30,.33,.33):vec3(.52,.47,.37))*(.82+.36*b)*(.75+.35*vn(vUv*vec2(1.7,1.1)+vP.xz*.7));if(vP.y<-.6)emi*=vec3(.1,.27,.30);if(tint>.99)emi*=min(uDim*1.15,1.6);
+  vec2 g=vUv*90.;float b=vn(g)*.5+vn(g*2.1)*.5;alb=vec3(.10);emi=vC;gl=.5;emi=vec3(0);float sh=smoothstep(.0,1.,fract(vUv.y));emi=tint>.97?vec3(3.3,3.5,3.2)/(.82+.36*b)/(.75+.35*vn(vUv*vec2(1.7,1.1)+vP.xz*.7)):(tint>.92&&tint<.94?vec3(.42,2.1,1.15):tint>.9?vec3(1.5,1.38,1.12):tint>.5?vec3(.16,.13,.10):tint>.4?vec3(.30,.33,.33):vec3(.52,.47,.37))*(.82+.36*b)*(.75+.35*vn(vUv*vec2(1.7,1.1)+vP.xz*.7));if(vP.y<-.6)emi*=vec3(.1,.27,.30);if(tint>.99){tube=emi*1.15;emi*=min(uDim*1.15,1.6);}
  }else if(mat==9){vec4 t=ty(1.,vUv.yx*.8,vec2(.8));alb=vec3(.33,.47,.44)*t.r;alb*=mix(.8,1.05,dirt.g);if(tint>.2)alb*=.94;gl=.32*t.a;
  }else if(mat==12){alb=tx(3.,vUv*.5,vec2(.5)).rgb;
  }else if(mat==13){vec4 t=ty(1.,vUv.yx*vec2(.5,2.),vec2(.5,2.));alb=vec3(.36,.135,.075)*(.75+.4*dirt.g)*t.r;gl=.55;
@@ -144,20 +146,21 @@ uniform vec2 uCl;void main(){
  }else if(mat==11){vec4 t=tx(1.,vUv*vec2(2.,.5),vec2(1.));alb=(tint>.5?vec3(.235,.045,.048):vec3(.60,.62,.47))*(.85+.2*t.r);
  }else if(mat==17){alb=vec3(.035,.05,.06);gl=.9;if(tint>.72)alb=vec3(.30,.29,.25);}
  if(abs(N.y)<.5&&vP.y>-.002&&mat!=8)alb*=mix(.70,1.,smoothstep(.012,.05,vP.y+.012*(dirt.b-.5)));// where the water has been
- vec3 ind;if(vLm.x>=0.){float l=textureLod(uLL,vLm,0.).r;ind=textureLod(uLM,vLm,0.).rgb+LAMPC*(l*l*l*uDim);}else ind=vC+LAMPC*(.25*max(vLm.y,0.)*uDim);vec3 L=ind+vec3(.0005,.0007,.0009);
+ vec3 ind;float own;if(vLm.x>=0.){float l=textureLod(uLL,vLm,0.).r;own=l*l*l;ind=textureLod(uLM,vLm,0.).rgb;}else{own=.25*max(vLm.y,0.);ind=vC;}ind+=LAMPC*(own*uDim);vec3 L=ind+vec3(.0005,.0007,.0009);
  if(!outd&&!shade){L+=sunlight(vP,N);}
  // wet film where water has been carried
  if(uPn>0&&N.y>.7&&(mat==0||mat==3||mat==16)){float wt=0.;for(int i=0;i<uPn;i++){vec3 d=vP-uPa[i].xyz;if(abs(d.y)>.05||dot(d.xz,d.xz)>.04)continue;float c=cos(uPa[i].w),s=sin(uPa[i].w);vec2 q=-vec2(d.x*c-d.z*s,d.x*s+d.z*c);float sd=i%2==0?1.:-1.;q.x*=sd;
    float sole=length((q-vec2(.008,.055))/vec2(.044,.062)),heel=length((q-vec2(-.002,-.078))/vec2(.030,.036)),arch=length((q-vec2(.022,-.02))/vec2(.017,.062));float toe=9.;for(int k=0;k<5;k++){float f=float(k);toe=min(toe,length(q-vec2(-.026+f*.0165,.137-f*f*.0026))/(.0125-f*.0013));}float e=min(min(sole,heel),min(arch,toe));e+=.35*(dirt.b-.5);wt=max(wt,uPb[i]*smoothstep(1.12,.82,e));}alb*=mix(1.,.40,wt);gl=mix(gl,.95,wt);}
  vec3 c=alb*(1.-met)*L+emi;
  if(gl>.02&&vP.y>0.&&uFull==0){vec3 R=reflect(-V,N);float cs=max(0.,dot(N,V));float F=mix(.04,1.,pow(clamp(1.-cs,0.,1.),5.))*gl;if(met>0.)F=max(F,.35);vec3 er;
-  if(outd)er=skyCol(R)*.8;else{vec3 Rk=mix(R,vec3(1e-3),lessThan(abs(R),vec3(1e-3))),a=(uEnvA-vP)/Rk,b=(uEnvB-vP)/Rk;vec3 mx=max(a,b);float t=min(mx.x,min(mx.y,mx.z));vec3 q=vP+R*max(t,0.)-uEnvP;er=textureLod(uEnv,q,(1.-gl)*4.5+.8).rgb*uEnvK;er*=clamp(dot(ind,vec3(.33))*2.2,0.15,1.);}
+  if(outd)er=skyCol(R)*.8;else{vec3 Rk=mix(R,vec3(1e-3),lessThan(abs(R),vec3(1e-3))),a=(uEnvA-vP)/Rk,b=(uEnvB-vP)/Rk;vec3 mx=max(a,b);float t=min(mx.x,min(mx.y,mx.z));vec3 q=vP+R*max(t,0.)-uEnvP;er=mirrored(textureLod(uEnv,q,(1.-gl)*4.5+.8),uDim)*max(uEnvK,0.);er*=clamp(dot(ind,vec3(.33))*2.2,0.15,1.);}
   c+=er*F*(met>0.?vec3(1.):vec3(1.));}
  float al=dist;
  if(uMode==1&&uWetEye==0){ // seen from the air: only the leg below the surface is wet
   float h=abs(uEye.y),d=abs(vP.y);vec2 H=vP.xz-uEye.xz;float D=length(H),x=farLeg(h,d,D);al=sqrt((D-x)*(D-x)+d*d);c=throughWater(c,vP,vec3(uEye.xz+H*(D>0.?x/D:0.),0.).xzy,al);
  }else if(uMode==3&&uWetEye==0){float h=abs(uEye.z-ZD),d=abs(vP.z-ZD);vec2 H=vP.xy-uEye.xy;float D=length(H),x=farLeg(h,d,D);al=sqrt((D-x)*(D-x)+d*d);c=throughWater(c,vP,vec3(uEye.xy+H*(D>0.?x/D:0.),ZD),al);
  }else if(uWetEye==1&&uMode!=1&&uMode!=3)c=throughWater(c,vP,uFull==1?E:vec3(E.x,-abs(E.y),E.z),dist);
+ if(uEnvK<0.)al=uDim>0.?0.:dot(alb*(1.-met)*LAMPC*own+tube,vec3(.337)); // for the mirrors: how much of this the place's own tubes would add
  o=vec4(c,al);}`;
 
 const CLOUDS=`vec3 painted(vec3 d){vec3 c=skyCol(d);if(d.y>.004){vec2 p=d.xz/(d.y+.22)*1.15+vec2(3.1,.4);float f=fbm(p*vec2(1.,2.3)+fbm(p*.9)*1.3);float k=smoothstep(.50,.86,f)*smoothstep(.0,.16,d.y);float g=max(0.,dot(d,SUN));c=mix(c,vec3(1.35,1.28,1.17)*(1.+.8*pow(g,8.)),k*.62);}
@@ -249,8 +252,8 @@ vec2 scr(vec3 p,vec2 d){vec4 c=uVP*vec4(p,1.);return c.w>.01?clamp(c.xy/c.w*.5+.
 void main(){vec2 uv=gl_FragCoord.xy/uRes;if(uFlip<0.){o=vec4(probe(vP-vec3(0,0,.6))*vec3(.45,.8,.85)+vec3(.02,.07,.08),2.);return;}
  vec2 u=(vP.xy-uWall.xy)/uWall.zw,e=1./vec2(textureSize(uH,0));vec2 g=vec2(hh(u+vec2(e.x,0))-hh(u-vec2(e.x,0)),hh(u+vec2(0,e.y))-hh(u-vec2(0,e.y)))/(2.*e*uWall.zw)*uWStir;bool air=uEye.z>ZD;vec3 V=normalize(vP-uEye);float dist=length(vP-uEye);
  vec3 f=vec3(0,0,air?1.:-1.),n=normalize(vec3(-g,1.))*(air?1.:-1.);float n1=air?1.:1.33,n2=air?1.33:1.,F=fres(clamp(dot(-V,n),.02,1.),n1,n2);vec3 r0=refract(V,f,n1/n2),r1=refract(V,n,n1/n2);vec2 ub=uv;if(dot(r1,r1)>.1&&dot(r0,r0)>.1){float L=min(textureLod(uB,uv*uBk,0.).a,8.);for(int i=0;i<2;i++){ub=scr(vP+V*L+(r1-r0)*L,uv);L=mix(L,min(textureLod(uB,ub*uBk,0.).a,8.),.6);}ub=scr(vP+V*L+(r1-r0)*L,uv);}
- vec3 T=dot(r1,r1)>.1?textureLod(uB,ub*uBk,0.).rgb:vec3(0);vec3 m=reflect(V,n),R=air?textureLod(uEnv,m,1.).rgb*uEnvK:probe(vP-vec3(0,0,.8))*vec3(.45,.8,.85);if(!air)T=throughWater(T,vP,uEye,dist);o=vec4(mix(T,R,F),dist);}`;
-export const GLASSFS=HEAD+`in vec3 vP,vN,vC;in vec2 vUv,vLm;flat in vec2 vM;flat in float vV;out vec4 o;uniform vec3 uEye;uniform int uMode;uniform samplerCube uEnv;uniform vec3 uEnvP;uniform float uEnvK;void main(){vec3 E=uMode==2?vec3(uEye.x,-uEye.y,uEye.z):uEye;vec3 V=normalize(vP-E),N=normalize(vN);if(dot(V,N)>0.)N=-N;float F=min(1.,fres(abs(dot(V,N)),1.,1.5)*1.25);vec3 r=vP.z>-5.75&&V.z<0.?textureLod(uEnv,reflect(V,N),1.).rgb*uEnvK:skyCol(reflect(V,N));float d=.012+.02*fbm(vP.xy*3.);o=vec4(r*F+vec3(.9,.85,.75)*d*.35,F+d);}`;
+ vec3 T=dot(r1,r1)>.1?textureLod(uB,ub*uBk,0.).rgb:vec3(0);vec3 m=reflect(V,n),R=air?mirrored(textureLod(uEnv,m,1.),uDim)*uEnvK:probe(vP-vec3(0,0,.8))*vec3(.45,.8,.85);if(!air)T=throughWater(T,vP,uEye,dist);o=vec4(mix(T,R,F),dist);}`;
+export const GLASSFS=HEAD+`in vec3 vP,vN,vC;in vec2 vUv,vLm;flat in vec2 vM;flat in float vV;out vec4 o;uniform vec3 uEye;uniform int uMode;uniform samplerCube uEnv;uniform vec3 uEnvP;uniform float uEnvK,uDim;void main(){vec3 E=uMode==2?vec3(uEye.x,-uEye.y,uEye.z):uEye;vec3 V=normalize(vP-E),N=normalize(vN);if(dot(V,N)>0.)N=-N;float F=min(1.,fres(abs(dot(V,N)),1.,1.5)*1.25);vec3 r=vP.z>-5.75&&V.z<0.?mirrored(textureLod(uEnv,reflect(V,N),1.),uDim)*uEnvK:skyCol(reflect(V,N));float d=.012+.02*fbm(vP.xy*3.);o=vec4(r*F+vec3(.9,.85,.75)*d*.35,F+d);}`;
 
 // ---------- finish
 export const DOWN=HEAD+`in vec2 vUv;out vec4 o;uniform sampler2D uS;uniform vec2 uPx,uKs;uniform float uTh;void main(){vec3 c=vec3(0);for(int i=0;i<4;i++){vec2 k=vec2(i&1,i>>1)*2.-1.;vec3 t=texture(uS,min(vUv*uKs+k*uPx,uKs-.5*uPx)).rgb;t=min(t,vec3(24.));c+=t;}c*=.25;if(uTh>0.){float l=max(c.r,max(c.g,c.b));c*=smoothstep(uTh,uTh*3.,l);}o=vec4(c,1.);}`;
