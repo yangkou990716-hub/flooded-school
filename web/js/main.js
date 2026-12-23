@@ -16,13 +16,14 @@ async function boot(){
   cv.addEventListener('webglcontextlost',e=>{ e.preventDefault(); say('顯示卡中斷了，重新整理就能回來。'); });
   const R=createRenderer(gl,{ms:phone?2:4,shadow:phone?2048:4096,water:phone?{cg:176,sg:160,cau:640}:{}});
   const [first,sign]=await Promise.all([prepare('main'),picture('signs.jpg')]); await R.addArea(first); R.sign=R.setSign(0,0,sign);
+  const later=async()=>{ try{ R.mark=await R.setStrips(await prepare('',new URL('../data/marks.jpg',import.meta.url).href),rest); }catch{ try{ R.mark=R.setSign(0,0,await again(()=>picture('marks.jpg'))); }catch(e){ console.error(e); } } };
   const world=makeWorld(R); world.init(); world.fill('main');
   const P=makePlayer(world,START),I=makeInput(cv),S=makeAudio(); I.any=()=>S.start(); window.__fs={R,P,I,S,world};
 
   // the rest of the school arrives while the stairs are being walked, a bite in every frame
   const fail={}; let resting=[]; const rest=()=>new Promise(r=>{ let done=false; const go=()=>{ if(!done){ done=true; r(); } }; resting.push(go); setTimeout(go,400); });
   (async()=>{ try{ const s=await prepare('',new URL('../data/boards.jpg',import.meta.url).href); R.board=await R.setStrips(s,rest); }catch{ try{ R.board=R.setSign(0,0,await again(()=>picture('boards.jpg'))); }catch(e){ console.error(e); } }
-    const more=new URLSearchParams(location.search).get('with'); for(const n of [...new Set([...(more?[more]:[]),...ORDER])]) try{ // ?with=name tries out a place that is not in the order yet
+    await later(); const more=new URLSearchParams(location.search).get('with'); for(const n of [...new Set([...(more?[more]:[]),...ORDER])]) try{ // ?with=name tries out a place that is not in the order yet
       const r=await again(()=>prepare(n)); await rest(); await R.addArea(r,rest); await rest(); if(r.D.room!==1) world.fill(n); else { world.furnish(n); world.ready(n); } }catch(e){ console.error(e); fail[n]=String(e.message||e).slice(0,120); } })();
 
   let hintT=0; const tell=(t,ms)=>{ if(hint.textContent!==t) hint.textContent=t; hint.style.opacity=1; clearTimeout(hintT); hintT=setTimeout(()=>{ hint.style.opacity=0; },ms); };

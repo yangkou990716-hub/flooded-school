@@ -113,5 +113,8 @@ export function buildR3(){
   m.texel=.2; m.pack(1024,m.texel); return m;
 }
 
+// one leaf of an inner door, hung at its edge: the same panel and handle as Kit.door draws when it is shut
+export function leafMesh(){ const m=new Mesh('leaf'),w=.9,h=2.1,D=M.DOOR; m.quad([0,0,.0125],[w,0,0],[0,h,0],D); m.quad([w,0,-.0125],[-w,0,0],[0,h,0],D); m.quad([w,0,.0125],[0,0,-.025],[0,h,0],D); m.quad([0,0,-.0125],[0,0,.025],[0,h,0],D); m.quad([0,h,.0125],[w,0,0],[0,0,-.025],D);
+  for(const s of [1,-1]){ m.box([.14,1.15,s>0?.0125:-.0205],[w-.14,1.8,s>0?.0205:-.0125],D,{tint:.3,skip:s>0?'z':'Z'}); m.box([w-.1,.95,s>0?.0125:-.052],[w-.07,1.1,s>0?.052:-.0125],M.ALU); } return m; }
 export function ballMesh(){ const m=new Mesh('ball'),R=.12,A=12,B=8,P=(i,j)=>{ const t=j/B*Math.PI,a=i/A*Math.PI*2; return [R*Math.sin(t)*Math.cos(a),R-R*Math.cos(t),R*Math.sin(t)*Math.sin(a)]; }; const d=(a,b)=>a.map((v,k)=>v-b[k]);
   for(let j=0;j<B;j++) for(let i=0;i<A;i++){ const a=P(i,j),b=P(i+1,j),c=P(i+1,j+1),e=P(i,j+1),u=d(e,a),v=d(b,a),w=d(d(c,e),v); m.quad(a,u,v,M.HANDRAIL,{w,nf:p=>{ const l=Math.hypot(p[0],p[1]-R,p[2]); return [p[0]/l,(p[1]-R)/l,p[2]/l]; }}); } return m; }
