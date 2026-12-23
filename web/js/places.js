@@ -1,5 +1,5 @@
 // Places. Each is one tangle carved out of the solid, with several ways out. None of them is a plan an architect would draw.
-import {dress} from './dress.js';
+import {replay} from './dress.js'; import {DRESSED} from './dressed.js';
 import {MAT as M} from './geom.js'; import {Kit, RISE, GO} from './kit.js'; import {SIGN, ROOMS, doorsOf} from './layout.js';
 const W=-.42, D=.24, L=1.23, U=2.88, B=-3.72, B2=-2.07, PI=Math.PI;
 // wall kinds: 0 green dado, .11 white square tile with a brick band, .15 tan split tile, .19 washed pebble below, .23 pale blue mosaic, .5 all white
@@ -42,7 +42,7 @@ export function plan1(){ const k=new Kit('main'),H=2.53; // underside of the sla
   const w1=P([4.15,2.95],[7.25,7.25],'wdw',{tint:.11}); P([6.7,0],[7.5,2.5],null,{tint:.11}); P([8.7,0],[8.5,2.7],'.o',{tint:.11}); P([12.7,0],[12.9,2.3],null,{tint:.19}); P([15.4,.0],[15.2,2.5],'.o',{tint:.19});
   P([2.3,8.0],[4.6,7.5],null,{tint:.11}); P([4.3,11.0],[6.3,8.9],'g',{tint:.11}); P([9.6,9.3],[10.7,5.4],'go',{tint:.11}); P([8.0,5.6],[9.9,4.2],null,{tint:.11});
   P([14.7,8.5],[17.0,11.8],'dw',{tint:.19}); P([17.0,11.8],[16.3,15.4],'wo',{tint:.19}); P([18.6,8.0],[19.6,10.9],'g',{tint:.19}); P([19.6,10.9],[18.0,13.2],'.o',{tint:0}); P([10.7,12.2],[11.5,16.2],'od',{tint:.11});
-  P([21.9,0],[21.6,1.9],null,{tint:.23}); P([24.3,0],[24.7,3.2],'.o',{tint:.23}); P([25.4,3.5],[27.1,6.8],'gd',{tint:.23}); P([27.1,6.8],[30.3,6.0],'wo',{tint:.23}); P([24.5,8.8],[22.3,7.1],'.w',{tint:.23}); P([26.6,0],[27.2,1.5],null,{tint:.23});
+  P([21.9,0],[21.6,1.9],null,{tint:.23}); P([24.3,0],[24.7,3.2],'.o',{tint:.23}); P([25.4,3.5],[27.1,6.8],'gd',{tint:.23}); P([27.1,6.8],[30.3,6.0],'wo',{tint:.23}); P([26.6,0],[27.2,1.5],null,{tint:.23});
   // the upper level
   up([2.0,6.4],[5.2,6.9],'dw'); up([9.0,1.5],[9.3,4.3],'.o'); up([8.9,7.3],[12.6,6.9],'wo'); up([6.4,8.4],[7.0,11.3],'.o'); up([14.6,4.4],[15.0,6.5],null,{h:2.3}); up([24.6,2.9],[25.4,5.7],'wo',{tint:.23,h:2.7}); up([25.4,5.7],[28.6,6.2],'gd',{tint:.23,h:2.7}); up([21.6,10.0],[23.4,9.0],null,{tint:.23,h:2.5});
   // where the floor is missing
@@ -61,11 +61,11 @@ export function plan1(){ const k=new Kit('main'),H=2.53; // underside of the sla
   for(const [x,g] of [[7.6,.52],[10.1,.52],[18.0,.16],[25.6,.42],[27.9,.42]]) k.window(k.fr([x,W+.95,.03],0),1.7,1.15,{d:0,n:2,glow:[g,g*.9,g*.72],gt:g<.2?.6:g<.5?.45:.3});
   // ---- ceilings: beams, posts, the fire main, lamps of which few are lit
   for(const [p,q] of [[[2.0,3.4],[14.6,1.6]],[[2.6,7.9],[15.6,5.2]],[[7.4,11.2],[21.6,9.4]],[[8.0,14.6],[22.6,12.8]],[[21.7,2.2],[32.2,1.6]],[[22.0,6.8],[31.2,5.6]],[[17.6,8.0],[19.0,15.4]]]) k.beam(p,q,H,{floor:W});
-  for(const [x,z] of [[2.9,4.9],[8.2,2.6],[12.9,2.2],[6.0,7.35],[13.9,5.9],[14.3,9.9],[19.7,10.9],[17.2,15.2],[24.2,2.05],[29.6,1.7],[24.0,6.6],[12.0,14.0]]) k.post(x,z,.21,W,H,{tint:.19});
+  for(const [x,z] of [[2.9,4.9],[8.2,2.6],[12.9,2.2],[5.0,6.2],[13.9,5.9],[14.3,9.9],[19.7,10.9],[17.2,15.2],[24.2,2.05],[30.6,1.0],[24.0,6.6],[12.0,14.0]]) k.post(x,z,.21,W,H,{tint:.19});
   k.pipes([[3.4,.7],[8.4,.55],[14.8,.8],[21.4,.6],[31.0,.5]],H-.2); k.pipes([[3.2,3.0],[5.5,10.4]],H-.22); k.pipes([[9.0,9.6],[14.6,9.6],[18.2,14.8]],H-.24); k.pipes([[25.0,3.6],[31.4,3.0]],H-.2); k.pipes([[2.0,3.9],[9.2,2.2]],U+2.42); k.pipes([[21.6,8.0],[29.6,6.9]],U+2.5);
   for(const [x,z,y,a,on] of [[5.6,1.5,H,.1,0],[10.6,1.2,H,0,1],[3.4,6.6,H,1.0,.8],[11.9,4.6,H,-.2,0],[14.1,6.9,H,.5,0],[9.0,10.6,H,.1,0],[13.6,13.2,H,-.1,1],[9.4,14.2,H,.2,0],[20.8,11.6,H,.9,0],[26.0,1.6,H,.05,0],[30.6,4.6,H,-.2,1],[28.6,8.0,H,.7,0],[6.0,4.4,U+2.55,-.25,0],[7.9,9.4,U+2.55,.2,.9],[26.8,4.2,U+2.7,-.1,0],[23.6,11.4,U+2.5,.4,.9],[14.6,7.4,U+2.3,.4,0]]) k.lamp(x,z,y,a,on);
   // ---- what a school leaves on its walls
-  k.basin(k.edge(west,3.2,9.2),2.4); k.basin(k.edge(east,29.8,7.3).at(-2.2),1.5); k.hydrant(w1.front(.9)); k.hydrant(k.edge(south,22.9,10.9)); k.basin(k.edge(upA,11.6,4.0),2.0);
+  k.basin(k.edge(west,3.2,9.2),2.4); k.basin(k.edge(east,29.8,7.3).at(-2.2),1.5); k.hydrant(w1.front(.9)); k.hydrant(k.edge(south,20.4,15.0)); k.basin(k.edge(upA,11.6,4.0),2.0);
   k.sign(k.fr([9.4,W+1.0,.02],0).at(0,0,0),.01,.01,SIGN(0,776,1500,640)); k.sign(k.edge(upA,3.6,10.1).at(0,.95),2.0,.86,SIGN(0,776,1500,640)); k.sign(k.edge(south,9.6,8.35).at(0,1.0),1.7,.73,SIGN(0,776,1500,640)); k.sign(k.edge(upC,30.0,5.2).at(0,1.1),.55,.7,SIGN(1530,776,500,640));
   // the glass over the shaft
   for(let i=0;i<=5;i++) k.m.tube([15.6+i*1.18,7.55,2.4-i*.14],[16.5+i*1.05,7.55,8.0-i*.27],.03,M.ALU,4,{step:3}); for(let i=0;i<4;i++) k.m.tube([15.3+i*.3,7.5,2.9+i*1.5],[20.6+i*.4,7.5,2.1+i*1.4],.03,M.ALU,4,{step:3});
@@ -75,7 +75,7 @@ export function plan1(){ const k=new Kit('main'),H=2.53; // underside of the sla
   for(const [x,z,a,y] of [[11.2,7.7,.5,D],[9.2,13.9,2.4,D],[9.9,14.6,1.2,D],[29.6,4.0,.9,D]]) T.push(['chair',x,z,a,{y,floor:y,v:x*.17%1}]);
   // ---- ways on
   k.exit('z',[11.0,16.5],1.81,D); k.exit('dark',[30.2,7.0],.86,D); k.exit('up',[23.9,12.38],1.124,U,'lo'); k.exit('up',[5.4,10.78],1.95,U,'hi');
-  dress(k,{shoes:5,desks:2,chairs:2,bins:2,mops:3,extinguisher:4,plant:5,umbrellas:3,pipe:7,board:2,art:3,honour:2,plan:2,table:2,quiet:2,water:1,run:3,clock:2,speaker:3,plug:7},{seed:77,lamps:16});
+  replay(k,DRESSED.main);
   return k; }
 
 // ---- k2: one tall hall with stairs that cross it in every direction and doors at heights no storey has
@@ -105,7 +105,7 @@ export function plan2(){ const k=new Kit('k2'),H=2.35;
   const Q=k.m.things=[]; for(let i=0;i<9;i++) Q.push(['desk',5.2+(i%3)*1.7+.2*Math.sin(i*3),4.0+Math.floor(i/3)*1.6,.5+.4*Math.sin(i*5),{y:B,floor:B,mode:'sunk',v:i*.11}]); for(const [x,z,a] of [[6.4,4.6,.4],[9.0,7.6,2.0],[-4.4,6.6,1.0],[17.8,7.4,2.6],[4.0,5.4,1.3]]) Q.push(['chair',x,z,a,{mode:'float',y:-.17,v:Math.abs(x*.13)%1}]); for(const [x,z,a] of [[7.4,8.6,.2],[-5.8,9.0,1.4],[14.6,4.4,.8],[21.0,5.4,2.2],[8.4,2.6,.5]]) Q.push(['paper',x,z,a,{mode:'float',y:-.003,v:Math.abs(x*.17)%1}]); for(const [x,z,a,y] of [[-3.8,-1.0,.6,U],[16.2,10.0,2.0,U],[12.2,14.8,1.2,D],[6.8,17.4,.3,D],[8.2,-3.6,2.7,L+.33]]) Q.push(['chair',x,z,a,{y,floor:y,v:Math.abs(x*.19)%1}]);
   k.exit('z',[-6.2,10.8],2.37,W+.66); k.exit('dark',[21.4,7.75],.67,W+.66); k.exit('up',[-1.4,15.2],1.86,U+2.31,'hi'); k.exit('up',[14.0,14.15],1.92,U,'lo'); k.exit('z',[5.4,18.95],1.91,D);
   k.mass([[-6.8,9.4],[-4.2,9.6],[-4.0,12.8],[-7.4,9.9]],W-.1,D,{side:M.TERRAZZO,st:.12}); k.flight([-3.0,8.6],2.4,1.4,W,4); k.mass([[19.6,6.4],[22.8,5.4],[19.0,10.8],[18.2,9.6]],W-.1,D,{side:M.TERRAZZO,st:.12}); k.flight([17.6,6.6],.55,1.4,W,4);
-  dress(k,{shoes:4,desks:2,chairs:2,bins:2,mops:2,extinguisher:3,plant:5,umbrellas:2,pipe:7,board:2,art:3,honour:1,plan:2,table:1,quiet:2,run:2,clock:2,speaker:3,plug:6},{seed:1234,lamps:12});
+  replay(k,DRESSED.k2);
   return k; }
 
 // ---- k3: classrooms that have run into one another, each at its own angle and its own height
@@ -127,7 +127,7 @@ export function plan3(){ const k=new Kit('k3'),T=k.m.things=[],X=(p,q,y,plan,o={
   for(const [x,z,q] of [[1.6,3.4,.6],[14.0,13.6,2.0],[11.8,16.4,1.1],[-1.0,2.6,2.8]]) T.push(['chair',x,z,q,{mode:'float',y:-.17,v:Math.abs(x*.13)%1}]); for(const [x,z,q] of [[-2.8,2.2,.2],[2.8,-1.8,1.4],[16.4,12.0,.8],[12.4,17.8,2.2],[-7.6,-.4,.5],[13.0,9.2,1.9]]) T.push([x>10?'book':'paper',x,z,q,{mode:'float',y:x>10?-.017:-.003,v:Math.abs(x*.17)%1}]);
   k.plate(4.9,.0,W+2.36,1.7,0); k.plate(8.8,5.9,D+2.3,.4,0); k.plate(11.0,16.0,W+2.36,1.75,2); k.pipes([[5.0,5.0],[12.6,3.2]],D+2.62); k.pipes([[9.0,14.6],[13.8,18.8]],W+2.45); k.pipes([[-10.9,2.2],[-7.4,-1.0],[-4.0,.7]],W+2.05); k.basin(k.edge(lo,11.0,19.9),2.4); k.hydrant(k.edge(lo,14.3,16.6)); k.basin(k.edge(e,18.0,12.0),1.8); k.lamp(12.0,17.2,W+2.7,.9,1); k.lamp(-8.9,.6,W+2.25,.9,0); k.lamp(5.0,16.8,U+2.3,1.4,.8);
   k.exit('z',[-7.7,12.1],2.525,D); k.exit('dark',[17.6,13.2],-.25,D); k.mass([[16.2,12.4],[18.6,11.8],[19.2,14.6],[16.4,14.4]],W-.1,D,{side:M.TERRAZZO,st:.12}); s([15.2,13.5],.0,1.4,W,4); k.exit('up',[.6,13.6],1.83,L,'lo'); k.exit('up',[7.9,24.5],1.85,U,'hi'); k.exit('dark',[11.0,-.5],-.91,D);
-  dress(k,{shoes:3,desks:1,chairs:2,bins:3,mops:3,extinguisher:3,plant:4,umbrellas:2,pipe:5,board:1,art:3,honour:1,plan:1,table:3,quiet:1,run:1,clock:2,speaker:3,plug:7},{seed:991,lamps:9});
+  replay(k,DRESSED.k3);
   return k; }
 
 // ---- k4: a yard with the building folded round it. Every side has its storeys at its own height
@@ -165,5 +165,5 @@ export function plan4(){ const k=new Kit('k4'),C=[[0,0],[17,-1.5],[20,10.5],[9,1
   const T=k.m.things=[]; const rows=(X,s,d,y,nx,nz,face,skip)=>{ const p=X.at(s,d); k.rows(T,k.fr([p[0],y,p[1]],X.dir),y,nx,nz,{face,skip}); }; rows(N,3.9,5.3,W,5,3,0,(i,j)=>i===4&&j===0); rows(S1,8.0,5.0,U,3,3,PI,(i,j)=>i===2&&j===0); rows(S2,6.2,4.8,L,6,2,PI/2,(i,j)=>i===1); rows(E,9.5,5.2,L,2,3,.4,()=>false);
   for(let i=0;i<11;i++) T.push(['desk',6.4+(i%4)*2.1+.5*Math.sin(i*3),5.0+Math.floor(i/4)*2.3+.4*Math.sin(i*7),i*1.3,{y:B,floor:B,mode:'sunk',v:i*.09}]); for(const [x,z,a] of [[9.6,6.6,.4],[14.4,5.2,2.0],[4.2,6.0,1.0],[11.0,9.8,2.6]]) T.push(['chair',x,z,a,{mode:'float',y:-.17,v:Math.abs(x*.13)%1}]); for(const [x,z,a] of [[8.0,8.6,.2],[13.2,8.9,1.4],[6.0,4.4,.8]]) T.push(['paper',x,z,a,{mode:'float',y:-.003,v:Math.abs(x*.17)%1}]);
   const X=(kind,S,s,d,y,to)=>k.exit(kind,S.at(s,d),S.yaw,y,to); X('z',V,2.6,2.45,L); X('dark',E,8.6,7.35,L); X('z',S1,3.0,7.35,U); X('up',E,1.9,2.45,M1,'hi'); X('up',N,9.4,2.45,U,'lo'); X('dark',N,2.4,2.45,N1);
-  dress(k,{shoes:6,desks:3,chairs:2,bins:2,mops:3,extinguisher:4,plant:8,umbrellas:3,pipe:9,board:3,art:4,honour:2,plan:2,table:2,quiet:2,water:1,run:2,clock:3,speaker:4,plug:8},{seed:4242,lamps:14});
+  replay(k,DRESSED.k4);
   return k; }

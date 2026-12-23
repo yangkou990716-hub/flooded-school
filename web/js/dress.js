@@ -20,7 +20,9 @@ export const KIND={
   speaker:{w:.5,h:.3,y:2.12,dep:.16,free:.5,flat:1,make:(f)=>{ f.box([-.17,0,0],[.17,.22,.12],M.WOOD,{skip:'z',tint:.3,texel:.06}); f.quad([-.15,.02,.121],[.3,0,0],[0,.18,0],M.DECAL,{uvr:SIGN(6,1600,300,180),texel:.06}); }},
   plug:{w:.16,h:.2,y:1.2,dep:.03,free:.4,flat:1,make:(f)=>{ f.box([-.036,0,0],[.036,.115,.009],M.PAPER,{skip:'z',texel:.1}); for(const y of [.03,.065]) f.box([-.012,y,.009],[.012,y+.022,.014],M.CABINET,{skip:'z',texel:.2}); }},
 };
-// want: {kind:count}. o.seed, o.avoid(x,y,z)
+// put back what was once found: see dressed.js. Quick, and the same in every browser
+export function replay(k,list){ for(const [n,x,y,z,yaw,seed,top] of list){ if(n==='lamp'){ k.lamp(x,z,y,yaw,seed); continue; } let sd=seed; const r=()=>{ sd=(sd*48271)%2147483647; return sd/2147483647; }; const f=k.fr([x,y,z],yaw); KIND[n].make(f,r,top); (k.spots??=[]).push([n,x,y+KIND[n].h/2,z,-Math.sin(yaw),Math.cos(yaw)]); } return k; }
+// looks for new places: only for a part of the school that has no list yet. want: {kind:count}. o.seed, o.avoid(x,y,z)
 export function dress(k,want,o={}){ let sd=o.seed||77; const r=()=>{ sd=(sd*48271)%2147483647; return sd/2147483647; }; let Q=query(k.c.v,k.c.blocks); const taken=[],report={},ways=k.c.v.filter(v=>v.way),inside=(v,x,z,y)=>v.pl.every(G=>G.n[0]*x+G.n[1]*y+G.n[2]*z<=G.d+.3); // nothing stands in the ways between, which are the same everywhere
  
   for(const q of k.m.quads) if([M.DECAL,M.BOARD].includes(q.mat)||(q.mat===M.FROST)) taken.push([q.o[0]+(q.u[0]+q.v[0])/2,q.o[1]+(q.u[1]+q.v[1])/2,q.o[2]+(q.u[2]+q.v[2])/2,Math.hypot(...q.u)/2+.1,Math.hypot(...q.v)/2+.08]);

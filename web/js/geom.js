@@ -64,7 +64,7 @@ export class Mesh {
     const items=[];
     for(const q of this.quads){ if(q.live||q.cast){ q.rects=[]; continue; }
       const d=q.texel||texel, U=len(q.u),W=Math.max(len(q.v),q.w?len(add(q.v,q.w)):0);
-      q.lw=Math.max(2,Math.min(size-2,Math.ceil(U/d)+1)); q.lh=Math.max(2,Math.min(size-2,Math.ceil(W/d)+1)); 
+      q.lw=Math.max(2,Math.min(size-2,Math.ceil(U/d-1e-3)+1)); q.lh=Math.max(2,Math.min(size-2,Math.ceil(W/d-1e-3)+1)); 
       // a face that crosses the water gets its own light above and below, so the waterline stays razor sharp
       const ys=[q.o[1],q.o[1]+q.u[1],q.o[1]+q.v[1],q.o[1]+q.u[1]+q.v[1]+(q.w?q.w[1]:0)]; q.rects=(Math.min(...ys)<-.02&&Math.max(...ys)>.02&&Math.abs(q.v[1])>1e-3?[1,-1]:[0]).map(side=>({q,side,lw:q.lw,lh:q.lh})); items.push(...q.rects);
     }

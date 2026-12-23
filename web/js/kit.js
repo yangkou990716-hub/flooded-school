@@ -30,6 +30,8 @@ export class Kit{
   // a flight standing free inside a tall hollow
   flight(p,yaw,w,y,n,o={}){ const u=[Math.cos(yaw),Math.sin(yaw)],v=[-u[1],u[0]],N=Math.abs(n),s=Math.sign(n); for(let i=0;i<N;i++){ const a=i*GO,b=a+GO,q=[[a,w/2],[b,w/2],[b,-w/2],[a,-w/2]].map(([c,d])=>[p[0]+u[0]*c+v[0]*d,p[1]+u[1]*c+v[1]*d]),f=y+s*RISE*(i+(s>0?1:1)),k=RISE/GO*s; this.mass(q,[f-.24-(s>0?0:0)-RISE*.5,k*u[0],k*u[1],p[0]+u[0]*(a+b)/2,p[1]+u[1]*(a+b)/2],f,{tt:.12,side:M.TERRAZZO,st:.12,tag:'step',texel:.06,...o});
       const c=s>0?1:-1,e=this.fr([p[0]+u[0]*(s>0?a:b),0,p[1]+u[1]*(s>0?a:b)],yaw+Math.PI/2); for(const z of [.035,.062]) e.quad([c>0?w/2-.05:-w/2+.05,f+.0015,-c*z],[c>0?-(w-.1):(w-.1),0,0],[0,0,-c*.012],M.NOSING,{texel:.2}); }
+    // a stair seldom meets a floor square on: a tongue under the floor closes the wedge that would be left between them
+    if(o.tongue!==0){ const Y=s>0?y+RISE*N:y,[c0,c1]=s>0?[N*GO-.01,N*GO+.36]:[-.36,.01]; this.mass([[c0,w/2],[c1,w/2],[c1,-w/2],[c0,-w/2]].map(([c,d])=>[p[0]+u[0]*c+v[0]*d,p[1]+u[1]*c+v[1]*d]),Y-.2,Y-.0015,{tt:.12,side:M.TERRAZZO,st:.12,tag:'step',texel:.07}); }
     return {p:[p[0]+u[0]*N*GO,p[1]+u[1]*N*GO],y:y+n*RISE}; }
   // turning steps around a post
   fan(c,r0,r1,a0,a1,y,n,h=2.3,o={}){ const N=Math.abs(n); for(let i=0;i<N;i++){ const a=a0+(a1-a0)*i/N,b=a0+(a1-a0)*(i+1)/N,q=[[r0,a],[r1,a],[r1/Math.cos((b-a)/2),(a+b)/2],[r1,b],[r0,b]].map(([r,t])=>[c[0]+Math.cos(t)*r,c[1]+Math.sin(t)*r]),f=y+RISE*(i+1)*Math.sign(n); this.c.prism(q,f,f+h+(o.lift?.(i)||0),{...o,tag:'step',floor:{tint:.12,texel:.07}}); } return y+n*RISE; }
