@@ -1,6 +1,6 @@
 // The library. An ordinary school library, too tall. Its lower shelves are under water, its upper ones dry.
 // plan() is carved and baked like every other place; live() is what the page itself has to do for it: hang up the print, let the books drift. See LIBRARY.md
-import {MAT as M} from './geom.js'; import {Kit, RISE, GO} from './kit.js'; import {KIND} from './dress.js'; import {PRINT} from './library-print.js'; import {chairMesh} from './rooms.js'; import {DETAIL,split,thin} from './library-lod.js';
+import {MAT as M} from './geom.js'; import {Kit, RISE, GO} from './kit.js'; import {KIND} from './dress.js'; import {PRINT} from './library-print.js'; import {chairMesh} from './rooms.js'; import {DETAIL,split,sunny,thin} from './library-lod.js';
 const W=-.42, D=.24, L=1.23, U=2.88, B=-3.72, PI=Math.PI;
 export const step=1.0;
 // ---- print. Every printed face is given a plain material that comes near its colour, and its place on data/library.jpg moved eight sheets down.
@@ -190,16 +190,17 @@ export function plan(){ const k=new Kit('library'),H=9.2,X1=12.9,Z1=25.3,ZM=18.9
   for(const [a,b] of [[2.9,11.2],[14.0,21.4]]) solid.push([X1+.03,B,a,X1+.1,H,b]); for(const [a,b] of [[0,10.9],[14.3,21.0]]) solid.push([-.1,B,a,-.03,H,b]); solid.push([3.2,B,Z1+.03,7.3,H,Z1+.1]); // the outer walls, between the ways on
   k.m.more={live:'library',solid}; k.books=bk.n; return k; }
 // ---- on the page ----
+const PATCH=[1.9,3.5,16.7,10.9]; // the part of the water plane, x0 z0 x1 z1, on which everything falls that comes in at the high windows
 // fs: the page's own {R,P,world}. r: the place as prep.js hands it over, not yet given to the renderer. Called once.
 export async function live(fs,r,rest=async()=>{}){ const {R,world}=fs,v=r.verts,name=r.name;
   for(let i=0;i<v.length;i+=15) if(v[i+7]>7.9&&v[i+7]<9.1){ const f=v[i+14]*100%1,near=Math.abs(f-.19)<.02; if(near||Math.abs(f-.13)<.02){ v[i+7]-=8; v[i+13]=(v[i+13]&~63)+M.BOARD; v[i+14]=near?DETAIL:0; } }
-  const lists={}; for(const k of ['above','below','aboveC','belowC']) lists[k]=await split(r[k],v,rest);
+  const sun=sunny(PATCH,r.m.more.solid),lists={}; for(const k of ['above','below','aboveC','belowC']) lists[k]=await split(r[k],v,rest,sun);
   r.D.sunY=[-4.2,17]; // more room in the sun's map, so that a wall lit aslant does not shade itself in stripes
   // the sheet stands in for the school's blackboards, but only while this place is what is being drawn
   const url=new URL('../data/library.jpg',import.meta.url).href; let tex=null; try{ tex=await R.setStrips(await (await import('./prep.js')).strips(url,256),rest); }catch(e){ const i=new Image(); i.crossOrigin='anonymous'; i.src=url; await i.decode(); tex=R.setSign(0,0,i); }
   let boards=R.board; const frame=R.frame,drawn=()=>{ const o=String(R.op||''); return o.startsWith('mirror ')?o.slice(7):R.area?.name; }; // dust in the sun, drawn over the finished picture; if the browser will not have it the library does without
   let beams=null; try{ const own=(r.m.blocks||[]).filter(b=>!b.way),steps=own.filter(b=>b.tag==='step'),big=own.filter(b=>['case','post','gallery','mass'].includes(b.tag)&&b.hi[0]>.5&&b.lo[0]<12.4).map(b=>[b.lo,b.hi]); for(let i=0,j;i<steps.length;i=j){ const lo=[...steps[i].lo],hi=[...steps[i].hi]; let l=lo[1],h=hi[1]; for(j=i+1;j<Math.min(i+3,steps.length)&&steps[j].lo[0]===lo[0]&&Math.abs(steps[j].lo[1]-steps[j-1].lo[1])<.2;j++){ lo[2]=Math.min(lo[2],steps[j].lo[2]); hi[2]=Math.max(hi[2],steps[j].hi[2]); l+=steps[j].lo[1]; h+=steps[j].hi[1]; } lo[1]=l/(j-i); hi[1]=h/(j-i); big.push([lo,hi]); } // three steps at a time
-    big.push([[-1,-5,-1],[2.5,-.42,26]],[[10.3,-5,-1],[14,-.42,26]],[[-1,-5,21.8],[14,-.42,26]]); beams=(await import('./library-beams.js')).makeBeams(R,big,[1.9,3.5,16.7,10.9]); }catch(e){ console.warn('no beams',e); }
+    big.push([[-1,-5,-1],[2.5,-.42,26]],[[10.3,-5,-1],[14,-.42,26]],[[-1,-5,21.8],[14,-.42,26]]); beams=(await import('./library-beams.js')).makeBeams(R,big,PATCH); }catch(e){ console.warn('no beams',e); }
   R.frame=(cam,W,H,dt,fbo=null,w=W,h=H)=>{ R.op=''; frame(cam,W,H,dt,fbo,w,h); if(beams&&R.area?.name===name) beams(R.area,cam,W,H,dt,fbo,w,h); }; Object.defineProperty(R,'board',{configurable:true,get:()=>drawn()===name?tex:boards,set:x=>{ boards=x; }});
   // loose things with print on them
   const {KIND:BODY}=await import('./bodies.js'),{Mesh}=await import('./geom.js'),X=PRINT.box,q=(b,m=0)=>[b[0]/PRINT.w,(b[1]+b[3])/PRINT.h,(b[0]+b[2])/PRINT.w,b[1]/PRINT.h],bit=b=>[(b[0]+4)/PRINT.w,(b[1]+b[3]*.3)/PRINT.h,(b[0]+7)/PRINT.w,(b[1]+b[3]*.3-2)/PRINT.h],P=M.BOARD;
