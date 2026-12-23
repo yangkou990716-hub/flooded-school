@@ -15,7 +15,7 @@ void main(){vec4 a=uIVP*vec4(vUv*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uEye);d
  for(int i=0;i<N;i++){float t=t0+(float(i)+j)*st;vec3 w=uEye+d*t;vec2 s=w.xz-m*w.y;float k=lit(w,s);if(k<=0.)continue;
   if(wet){vec2 g=(s-uSim.xy)/uSim.z;float b=1.;if(all(greaterThan(g,vec2(.02)))&&all(lessThan(g,vec2(.98))))b=mix(1.,mix(textureLod(uCau,g,0.).x,textureLod(uCau,g,0.).y,clamp(-w.y*.5,0.,1.)),uStir);c+=k*min(b,3.)*exp(-SIG*(-w.y/S.y+t)*1.15)*mix(.30,1.55,smoothstep(.28,.74,vn(s*3.3+vec2(uT*.045,-uT*.03))*.65+vn(s*8.1-uT*.06)*.35));}
   else c+=k*(.55+.9*vn(vec2(w.x+w.z*.6,w.y*1.3)*.9+vec2(uT*.021,-uT*.013)))*exp(-.02*t);}
- float mu=dot(d,S),g=wet?.45:.55,ph=(1.-g*g)/(4.*PI*pow(1.+g*g-2.*g*mu,1.5));o=vec4(c*st*ph*SUNC*(wet?.0185*TSUN:.0095),1.);}`;
+ float mu=dot(d,S),g=wet?.45:.55,ph=(1.-g*g)/(4.*PI*pow(1.+g*g-2.*g*mu,1.5));o=vec4(c*st*ph*SUNC*(wet?.0165*TSUN:.0058),1.);}`;
 const LAY=HEAD+`in vec2 vUv;out vec4 o;uniform sampler2D uS;uniform vec2 uPx,uKs;uniform float uExp;vec3 tk(vec2 k){return texture(uS,min(vUv*uKs+k*uPx,uKs-.5*uPx)).rgb;}
 void main(){vec3 c=tk(vec2(0))*4.;for(int i=0;i<4;i++){vec2 k=vec2(i&1,i>>1)*2.-1.;c+=tk(k*1.2)+tk((i<2?vec2(k.x,0.):vec2(0.,k.x*(i==2?1.:-1.)))*1.6)*2.;}c/=16.;c=1.-exp(-c*uExp);c=pow(c,vec3(.4545))*.80;c+=(h21(gl_FragCoord.xy)-.5)/255.*step(.004,c.g);o=vec4(max(c,0.),1.);}`;
 // boxes: [lo,hi] of whatever is large enough to hide a beam. room: the patch of water the sun reaches, x0 z0 x1 z1
