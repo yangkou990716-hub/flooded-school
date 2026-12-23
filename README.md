@@ -117,13 +117,13 @@ export function plan(){ const k=new Kit('名字');
 
 ## 第三輪（進行中，分支 `round3`）
 
-**下一個確切動作：** 跑 `NODE_MODULES=… node tools/behind.mjs 25`，讓「待在同一個地方時的變化」真的發生（上次 0 次），看到的像素要是 0；過了就跑 `walk.mjs 5`，第一步就算完成。
+**下一個確切動作：** 在筆電的 Claude 瀏覽器面板開 `https://rawcdn.githack.com/yangkou990716-hub/flooded-school/<commit>/web/index.html`，照 `tools/measure.js`、`play.js` 量第一步五分鐘的幀數；同時開始第三步（`web/js/strange.js`）。
 
 第三輪不做圖書館：另一個聊天在分支 `library` 做。樓梯間在分支 `stairwell`。兩個分支都不要碰，`web/js/areas.js` 和 `kit.js` 的 `CON` 也不要改。
 
 | 步驟 | 狀態 |
 |---|---|
-| 1 它在我背後變了 | 進行中：水位、門、椅子、數字都能變，畫面對；測試還沒全過 |
+| 1 它在我背後變了 | 畫面和 `behind.mjs` 都過（在場時變 27 次，看得到 0 次）；幀數還沒量 |
 | 3 安靜的怪東西 | 還沒開始 |
 | 4 經得起近看 | 還沒開始 |
 

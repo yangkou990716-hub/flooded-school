@@ -4,7 +4,7 @@ import {Carve} from './carve.js'; import {fwd} from './math.js';
 export const RAISE=.15;                       // the water comes up by almost one step, and stays up
 export const WET={ramp:1,wade:1,dive:1};      // ways between with water in them: it has to stand equally high at both ends
 export function makeBehind(W,R,B){
-  const A=R.areas,S={log:[],odds:1,group:null},rnd=()=>Math.random(),pick=L=>L[Math.floor(rnd()*L.length)],group=n=>n==='main'?['main','r1','r2','r3'].filter(k=>A[k]):[n];
+  const A=R.areas,S={log:[],odds:1,wait:50,group:null},rnd=()=>Math.random(),pick=L=>L[Math.floor(rnd()*L.length)],group=n=>n==='main'?['main','r1','r2','r3'].filter(k=>A[k]):[n];
   S.group=group;
   // could this be seen from where one stands: itself, or its picture in the water? r: how large it is
   S.sees=(P,p,r=.6)=>{ const c=P.cam,f=fwd(P.yaw,P.pitch),asp=innerWidth/innerHeight,half=Math.atan(Math.tan((asp<1?1.35:1.13)/2)*Math.hypot(1,asp))+.12,lv=A[W.here]?.lv||0;
@@ -29,14 +29,14 @@ export function makeBehind(W,R,B){
     room:(n,nd,Y,ok)=>{ if(ok||n!=='main') return false; const d=pick(W.rooms().filter(d=>d.ready&&d.t<.1)); if(!d) return false; d.a=d.t=1.3; d.w=0; W.again(n,true); return true; },
     steps:(n,nd,Y,ok)=>ok||!Y?false:W.trail(n,Y) };
   const ODDS={chair:1.3,door:1.2,number:1.2,water:1.1,room:.6,steps:.3};
-  const some=(n,nd,Y,k,ok)=>{ const L=Object.keys(ODDS),done=[]; while(k>0&&L.length){ let t=L.reduce((s,q)=>s+ODDS[q],0)*rnd(),i=0; while(i<L.length-1&&(t-=ODDS[L[i]])>0) i++; const q=L.splice(i,1)[0]; if(DO[q](n,nd,Y,ok)){ done.push(q); k--; } } if(done.length) S.log.push([n,...done]); return done; };
+  const some=(n,nd,Y,k,ok)=>{ const L=Object.keys(ODDS),done=[]; while(k>0&&L.length){ let t=L.reduce((s,q)=>s+ODDS[q],0)*rnd(),i=0; while(i<L.length-1&&(t-=ODDS[L[i]])>0) i++; const q=L.splice(i,1)[0]; if(q==='steps'&&done.length===0&&rnd()<.6) continue; if(DO[q](n,nd,Y,ok)){ done.push(q); k--; } } if(done.length) S.log.push([n,...done]); return done; };
   S.some=some; S.DO=DO;
   // coming into a place by the way on Y. here: how high the water stood where one came from
   S.arrive=(n,nd,Y,here,back)=>{ nd.still??=nd.times>0?false:rnd()<.34; nd.lv??=0; const wet=Y&&WET[Y.kind]; if(back&&!nd.still&&S.t-(nd.left??-99)>12) some(n,nd,Y,rnd()<.62?1:2); if(wet) nd.lv=here; S.setLevel(n,nd.lv); S.fit(n,nd); S.nd=nd; S.n=n; S.L=null; S.seen=new Map(); S.quiet=0; };
   // ---- while one walks about in a place: what was looked at, and has been out of sight for a while, may not be as it was
   S.t=0; let at=0; S.tick=(dt,P)=>{ S.t+=dt; const n=S.n,nd=S.nd; if(!nd||W.here!==n) return; nd.left=S.t; S.quiet+=dt; if(!S.L||(at%600)===0) S.L=[...chairs(n).map(b=>['c'+cid(b),()=>[b.x,b.y+.4,b.z],.5]),...leafs(n).map(L=>['d'+L.id,()=>[L.p[0]+Math.cos(L.yaw)*.45,L.p[1]+1.05,L.p[2]+Math.sin(L.yaw)*.45],1]),...(A[n].m.boards||[]).map((p,i)=>['b'+i,()=>p,1.6])]; at++;
     const q=S.L[at%Math.max(1,S.L.length)]; if(q){ const p=q[1](); if(Math.hypot(p[0]-P.cam[0],p[2]-P.cam[2])<14&&S.sees(P,p,q[2])){ (nd.seen??=new Set()).add(q[0]); S.seen.set(q[0],S.t); } }
-    if(nd.still||S.quiet<50||(nd.turns||0)>3||at%60||rnd()>.07*S.odds) return; // about once in a quarter of a minute, after the first fifty seconds
+    if(nd.still||S.quiet<S.wait||(nd.turns||0)>3||at%60||rnd()>.07*S.odds) return; // about once in a quarter of a minute, after the first fifty seconds
     const ok=(p,r)=>Math.hypot(p[0]-P.cam[0],p[2]-P.cam[2])>4.5&&!S.sees(P,p,r), fresh=new Set([...S.seen].filter(([,t])=>S.t-t>9).map(([k])=>k)); if(!fresh.size) return; const keep=nd.seen; nd.seen=fresh; const d=S.some(n,nd,null,1,ok); nd.seen=keep; if(d.length){ S.quiet=0; nd.turns=(nd.turns||0)+1; } };
   return S;
 }
