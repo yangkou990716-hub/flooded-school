@@ -4,7 +4,7 @@
 const gl=__fs.R.G.gl,iv=[],cpu=[];
 if(!window.__pumping){ window.__pumping=1; const tick=new Worker(URL.createObjectURL(new Blob(['const go=()=>{ postMessage(0); setTimeout(go,1); }; go();'],{type:'text/javascript'}))); let q=[],fence=[],last=performance.now(); window.requestAnimationFrame=f=>{ q.push(f); return 1; };
   tick.onmessage=()=>{ const now=performance.now(); while(fence.length){ if(gl.clientWaitSync(fence[0],gl.SYNC_FLUSH_COMMANDS_BIT,0)===gl.TIMEOUT_EXPIRED) break; gl.deleteSync(fence.shift()); }
-    if(fence.length<2&&q.length&&now-last>=16){ iv.push(now-last); last=now; const c=q.splice(0); for(const f of c) f(now); fence.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)); gl.flush(); cpu.push(performance.now()-now); } }; }
+    if(fence.length<2&&q.length&&now-last>=16){ iv.push(now-last); last=now; const c=q.splice(0); for(const f of c) f(now); fence.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)); gl.flush(); cpu.push(performance.now()-now); (window.__slow??=[]).push([Math.round(now),Math.round(iv[iv.length-1]),Math.round(performance.now()-now),Object.keys(__fs.R.areas).length]); } }; }
 const f=a=>{ const s=[...a].sort((x,y)=>x-y),n=s.length,r=v=>+v.toFixed(1); return n?{n,fps:r(1000*n/s.reduce((x,y)=>x+y,0)),mean:r(s.reduce((x,y)=>x+y,0)/n),p50:r(s[n>>1]),p95:r(s[n*.95|0]),p99:r(s[n*.99|0]),max:r(s[n-1])}:0; };
 window.__stat=()=>{ const r={ms:f(iv),cpu:f(cpu),q:+__fs.R.scale.toFixed(2),tris:__fs.R.stats.tris|0,here:__fs.world.here,p:__fs.P.p.map(v=>+v.toFixed(1)),areas:Object.keys(__fs.R.areas).length,tiles:__fs.R.water.tiles}; iv.length=cpu.length=0; return r; };
 window.__run=async s=>{ __stat(); await new Promise(r=>setTimeout(r,s*1000)); return __stat(); };
