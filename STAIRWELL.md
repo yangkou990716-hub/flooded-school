@@ -10,7 +10,7 @@
 python3 -m http.server 8000
 ```
 
-開 `http://localhost:8000/web/stairwell.html`。網址加 `#fps` 顯示幀數，加 `#swim` 會自己一直游（日光層 → 走廊 → 亮著的那層 → 更深 → 回水面），左上角每分鐘多一行。
+開 `http://localhost:8000/web/stairwell.html`。網址加 `#fps` 顯示幀數，加 `#swim`（或按 M） 會自己一直游（日光層 → 走廊 → 亮著的那層 → 更深 → 回水面），左上角每分鐘多一行。
 
 ## 新檔案
 
