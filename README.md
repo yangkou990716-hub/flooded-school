@@ -2,7 +2,7 @@
 
 第一人稱的即時 3D 網頁：一間普通的台灣學校淹在清澈的水裡，可以走、涉水、游泳、潛水。沒有怪物、目標、選單或劇情。手寫 WebGL2，沒有用任何函式庫。
 
-`main` 是目前線上那一版。
+`main` 是目前線上那一版。分支 `v4` 是第三版加上一直往下的水中樓梯井，還沒合併，也還沒發佈，見下面「第四輪」。
 
 ## 怎麼開
 
@@ -16,7 +16,7 @@ python3 -m http.server 8000
 
 ## 檔案
 
-只想看程式的話，選 `web/js/`、`web/index.html`、`tools/` 就好。`web/data/` 約 58 MB，都是素材，不用讀。
+只想看程式的話，選 `web/js/`、`web/index.html`、`tools/` 就好。`web/data/` 約 73 MB，都是素材，不用讀。
 
 | 檔案 | 做什麼 |
 |---|---|
@@ -32,6 +32,7 @@ python3 -m http.server 8000
 | `web/js/rooms.js`、`layout.js` | 三年二班、音樂教室、體育館，以及桌椅的模型 |
 | `web/js/world.js` | 門、換區、腳印 |
 | `web/js/behind.js` | 回來時變了什麼：水位、門、椅子、黑板數字，以及「看不看得到」 |
+| `web/js/stairwell.js`、`stairwell-run.js`、`stairwell-sound.js`、`stairwell-digits.js` | 一直往下的樓梯井：平面、沒有底的接法、深處的聲音、牆上的數字。全部寫在 `STAIRWELL.md` |
 | `web/js/strange.js` | 八件安靜的怪東西：模型、位置、規則 |
 | `web/js/marks.js` | `data/marks.jpg` 上每張圖的位置 |
 | `web/js/player.js`、`input.js` | 走、游、爬、碰撞；鍵盤滑鼠觸控 |
@@ -105,13 +106,14 @@ export function plan(){ const k=new Kit('名字');
 | `walk.mjs` | 真的走過每一個連接道、出到下一個地方，再亂走幾分鐘 |
 | `behind.mjs` | 讓變化變得很頻繁，在每次變化前後各畫一張，逐像素比較；看得到就失敗 |
 | `shot.mjs` | 固定鏡頭拍照。`round2.json` 是第二輪前後對照用的鏡頭 |
+| `stairwell-check.mjs`、`stairwell-cross.mjs` | 樓梯井：游遍每一層；從兩個出口走出去再走回來。不用瀏覽器 |
 | `measure.js`、`play.js` | 在真的電腦上量幀數：開著頁面，在主控台匯入這兩支，`__play(300)` 會自己玩五分鐘，結果在 `__played` |
 
 `walk.mjs` 和 `shot.mjs` 需要 Chrome 和 `puppeteer-core`（用 `NODE_MODULES` 指到它所在的 node_modules）。它們用軟體繪圖，只能看畫面，不能量速度。
 
 ## 發佈
 
-線上遊戲是一個公開的 claude.ai artifact。把 `web/` 裡的檔案（不含 `.bin`）原樣放上去，路徑去掉 `web/`。約 57 MB，一次最多 64 MB。只有使用者指定的那個 Claude 可以發佈。
+線上遊戲是一個公開的 claude.ai artifact。把 `web/` 裡的檔案（不含 `.bin`）原樣放上去，路徑去掉 `web/`。`main` 約 57 MB；`v4` 約 73 MB，超過一次 64 MB 的上限，要分兩次放。只有使用者指定的那個 Claude 可以發佈。
 
 ## 這些保持原樣
 
@@ -119,9 +121,21 @@ export function plan(){ const k=new Kit('名字');
 
 其他原則：看著的時候什麼都不動；變化只在看不到時發生；怪的地方不解釋、不提示；人名都是虛構的；沒有怪物、人影、嚇人的聲音。
 
-## 第三輪（完成，2026-12-23）
+## 第四輪（分支 `v4`，2026-12-24）
 
-**下一個確切動作：** 使用者決定要不要合併 `library`（圖書館）和 `stairwell`（樓梯間）。合併時只需要把名字加進 `web/js/areas.js` 的 `ORDER`；第三輪的水位、變化、刮痕和水線會自動套用到新地方。
+**下一個確切動作：** 先問過使用者，再在 3500U 上量 `v4` 的幀數（涉水一輪、樓梯井一輪）。量過了才由使用者決定要不要合併到 `main`。`library`（圖書館）還在最佳化，這一輪沒有合。
+
+| 步驟 | 結果 |
+|---|---|
+| 樓梯井的 B2 補一點光 | 過，只重烤樓梯井 |
+| 樓梯井接進學校（`areas.js`、`main.js`） | 過，其他 13 個地方 22 個鏡頭和第三版逐點相同 |
+| `player.js`：直直往上或往下游也算在動 | 過 |
+| `main.js`：裡面每一張圖都做成實際要畫的大小，解析度一階一階跳 | 過，12 個鏡頭沒有變差。單獨一個提交 |
+| 全校檢查 | `ways` 在樓梯井沒過（一條走廊加一座樓梯，很多地方只看得到一條路），`reach` 在樓梯井列出 7 格實際上進不去的地方；其他和第三版一樣 |
+
+沒有量幀數，也沒有在真的 Chrome 裡走過。細節、數字和做法在 `STAIRWELL.md`。
+
+## 第三輪（完成，2026-12-23）
 
 已發佈到線上並合併到 `main`，線上內容等於 `main` 的 `web/`。第三輪之前的線上版等於標籤 `v2`，另有私人 artifact「淹水的學校（v2 備份 2026-12-23）」。
 
