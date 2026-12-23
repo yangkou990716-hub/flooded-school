@@ -24,7 +24,7 @@ async function boot(){
   const fail={}; let resting=[]; const rest=()=>new Promise(r=>{ let done=false; const go=()=>{ if(!done){ done=true; r(); } }; resting.push(go); setTimeout(go,400); });
   (async()=>{ try{ const s=await prepare('',new URL('../data/boards.jpg',import.meta.url).href); R.board=await R.setStrips(s,rest); }catch{ try{ R.board=R.setSign(0,0,await again(()=>picture('boards.jpg'))); }catch(e){ console.error(e); } }
     await later(); const more=new URLSearchParams(location.search).get('with'); for(const n of [...new Set([...(more?[more]:[]),...ORDER])]) try{ // ?with=name tries out a place that is not in the order yet
-      const r=await again(()=>prepare(n)); await rest(); await R.addArea(r,rest); await rest(); if(r.D.room!==1){ world.fill(n); if(n==='stairwell') well=stairwell(R,world,P); } else { world.furnish(n); world.ready(n); } }catch(e){ console.error(e); fail[n]=String(e.message||e).slice(0,120); } })();
+      const r=await again(()=>prepare(n)); await rest(); if(r.m.more?.live) await (await import('./'+r.m.more.live+'.js')).live(window.__fs,r,rest); await R.addArea(r,rest); await rest(); if(r.D.room!==1){ world.fill(n); if(n==='stairwell') well=stairwell(R,world,P); } else { world.furnish(n); world.ready(n); } }catch(e){ console.error(e); fail[n]=String(e.message||e).slice(0,120); } })();
 
   let hintT=0; const tell=(t,ms)=>{ if(hint.textContent!==t) hint.textContent=t; hint.style.opacity=1; clearTimeout(hintT); hintT=setTimeout(()=>{ hint.style.opacity=0; },ms); };
   let auto=false; const gi=gl.getExtension('WEBGL_debug_renderer_info'),gpu=gi?String(gl.getParameter(gi.UNMASKED_RENDERER_WEBGL)):'';

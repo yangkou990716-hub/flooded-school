@@ -14,3 +14,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 黑板和紙張上的手寫字用芫荽 Iansui（Copyright 2025 The Iansui Project Authors，https://github.com/ButTaiwan/iansui，SIL Open Font License 1.1）畫成圖片，印刷字用文泉驛正黑畫成圖片。repo 裡沒有字型檔。
 
 第三輪的手寫字（`data/marks.jpg`）另外用了：辰宇落雁體 ChenYuluoyan（https://github.com/Chenyu-otf/chenyuluoyan_thin）、霞鶩文楷 TC（https://github.com/lxgw/LxgwWenkaiTC）、思源宋體 Noto Serif TC（https://github.com/google/fonts），都是 SIL Open Font License 1.1，只畫成圖片，repo 裡沒有字型檔。
+
+圖書館的書背、借書卡和書頁（`data/library.jpg`）用了：芫荽 Iansui、霞鶩文楷 TC（LXGW WenKai TC）、仙人掌明體（Cactus Classical Serif）、粉圓（Huninn）、Noto Serif / Sans CJK，都是 SIL Open Font License 1.1，只畫成圖片，repo 裡沒有字型檔。
+
+## 地圖
+圖書館地球儀上的海岸線是 Natural Earth 1:110m，公有領域。
