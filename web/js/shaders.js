@@ -74,7 +74,7 @@ export const LIGHT=`
 uniform sampler2DShadow uSunMap,uMirMap;uniform vec4 uSunWin;uniform vec2 uSunY; // window x0,z0,size,_ ; ymin,ymax
 uniform sampler2D uCau;uniform vec4 uSim;uniform float uStir; // sim window x0,z0,size,cell
 uniform int uFull;uniform sampler3D uProbe;uniform vec4 uPrO;uniform vec3 uPrS;
-float pcf(sampler2DShadow m,vec2 q,float z,float r){vec2 u=(q-uSunWin.xy)/uSunWin.z;if(any(lessThan(u,vec2(.002)))||any(greaterThan(u,vec2(.998))))return 0.;r=max(r,uSunWin.z*.0009)/uSunWin.z;float s=0.;for(int i=0;i<4;i++){vec2 k=vec2(i&1,i>>1)*2.-1.;s+=textureLod(m,vec3(u+k*r*vec2(1.,.37),z),0.)+textureLod(m,vec3(u+k.yx*r*vec2(-.42,1.)*.7,z),0.);}return s*.125;}
+float pcf(sampler2DShadow m,vec2 q,float z,float r){vec2 u=(q-uSunWin.xy)/uSunWin.z;if(any(lessThan(u,vec2(.002)))||any(greaterThan(u,vec2(.998))))return 0.;r=max(r,uSunWin.z*.0009)/uSunWin.z;float s=0.;for(int i=0;i<4;i++){vec2 k=vec2(i&1,i>>1)*2.-1.;s+=textureLod(m,vec3(u+k*r*vec2(1.,.37),z),0.);}if(s<=0.||s>=4.)return s*.25;for(int i=0;i<4;i++){vec2 k=vec2(i&1,i>>1)*2.-1.;s+=textureLod(m,vec3(u+k.yx*r*vec2(-.42,1.)*.7,z),0.);}return s*.125;}
 float sunAt(vec3 p,float r){vec2 q=p.y>=0.?p.xz-SUN.xz*(p.y/SUN.y):p.xz+RUP.xz*(-p.y/RUP.y);return pcf(uSunMap,q,1.-(p.y-uSunY.x)/(uSunY.y-uSunY.x)-.0007,r);}
 vec4 cau(vec2 q){vec2 u=(q-uSim.xy)/uSim.z;vec2 e=min(u,1.-u);float k=smoothstep(.0,.06,min(e.x,e.y))*uStir;if(k<=0.)return vec4(1.);return mix(vec4(1.),textureLod(uCau,u,0.),k);}
 vec3 probe(vec3 p){vec3 g=(p-uPrO.xyz)/uPrO.w;return textureLod(uProbe,(g+.5)/uPrS,0.).rgb;}
@@ -157,10 +157,13 @@ uniform vec2 uCl;void main(){
  }else if(uWetEye==1&&uMode!=1&&uMode!=3)c=throughWater(c,vP,uFull==1?E:vec3(E.x,-abs(E.y),E.z),dist);
  o=vec4(c,al);}`;
 
-export const SKYFS=HEAD+`in vec2 vUv;out vec4 o;uniform mat4 uIVP;uniform vec3 uEye;uniform int uMode;
-vec3 cloudy(vec3 d){vec3 c=skyCol(d);if(d.y>.004){vec2 p=d.xz/(d.y+.22)*1.15+vec2(3.1,.4);float f=fbm(p*vec2(1.,2.3)+fbm(p*.9)*1.3);float k=smoothstep(.50,.86,f)*smoothstep(.0,.16,d.y);float g=max(0.,dot(d,SUN));c=mix(c,vec3(1.35,1.28,1.17)*(1.+.8*pow(g,8.)),k*.62);}
+const CLOUDS=`vec3 painted(vec3 d){vec3 c=skyCol(d);if(d.y>.004){vec2 p=d.xz/(d.y+.22)*1.15+vec2(3.1,.4);float f=fbm(p*vec2(1.,2.3)+fbm(p*.9)*1.3);float k=smoothstep(.50,.86,f)*smoothstep(.0,.16,d.y);float g=max(0.,dot(d,SUN));c=mix(c,vec3(1.35,1.28,1.17)*(1.+.8*pow(g,8.)),k*.62);}
  if(d.y>-.01&&d.y<.2){float az=atan(d.x,d.z);for(int i=0;i<3;i++){float f=float(i);float rr=(.012+.05*fbm(vec2(az*(3.2-f*.5)+f*7.7,f*3.))*(1.4-f*.35)+.012*fbm(vec2(az*22.+f*3.,1.)))*(1.05-f*.12);rr*=.55+.45*sin(az*1.3+f*2.1+.8);float k=smoothstep(.0012,-.0012,d.y-rr);c=mix(c,mix(vec3(.40,.52,.56),skyCol(d),.72-f*.17),k);}}
- float a=dot(d,SUN);c+=vec3(1.,.86,.62)*900.*smoothstep(.99996,.99999,a);return c;}
+ return c;}`;
+// across: all round the compass; up: the square root of the height, so that the hills keep their edge
+export const SKYMAP=HEAD+CLOUDS+`in vec2 vUv;out vec4 o;void main(){float y=vUv.y*vUv.y,a=(vUv.x-.5)*2.*PI,r=sqrt(max(0.,1.-y*y));o=vec4(painted(vec3(sin(a)*r,y,cos(a)*r)),1.);}`;
+export const SKYFS=HEAD+`in vec2 vUv;out vec4 o;uniform mat4 uIVP;uniform vec3 uEye;uniform int uMode;uniform sampler2D uSky;
+vec3 cloudy(vec3 d){vec3 c=textureLod(uSky,vec2(atan(d.x,d.z)/(2.*PI)+.5,sqrt(max(d.y,0.))),0.).rgb;float a=dot(d,SUN);c+=vec3(1.,.86,.62)*900.*smoothstep(.99996,.99999,a);return c;}
 vec3 openAir(vec3 r){if(r.y>=0.)return cloudy(r);float F=fres(-r.y,1.,1.33);return mix(deepCol(-1.)*1.8,cloudy(vec3(r.x,-r.y,r.z)),F);}
 void main(){vec4 a=uIVP*vec4(vUv*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uEye);
  if(uMode==4){vec3 r=vec3(d.xy*1.33,0.);float q=dot(r,r);float s=(uEye.z-ZWIN)/max(-d.z,.05);vec3 t=exp(-SIG*s);if(d.z<0.&&q<1.){r.z=-sqrt(1.-q);o=vec4(openAir(r)*t*.92+vec3(.05,.16,.19)*(1.-exp(-.05*s)),400.);}else o=vec4(vec3(.05,.17,.20),400.);return;}
@@ -243,3 +246,8 @@ vec3 tone(vec3 c){c*=uExp;c=mat3(.842479,.0423283,.0423756,.0784336,.878469,.078
 void main(){vec3 c;if(uSplit==0)c=texture(uA,vUv*uKs).rgb;else{vec4 a=uIVP*vec4(vUv*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uEye);vec3 p=uEye+d*(.11/max(dot(d,uFwd),.2));vec2 u=(p.xz-uSim.xy)/uSim.z;float w=uSplit==2?texture(uH,(p.xy-uWall.xy)/uWall.zw).x*uWStir:texture(uH,u).x*uStir;float e=uSplit==2?p.z-ZD-w:p.y-w;float pxs=fwidth(e);float k=smoothstep(-pxs,pxs,e);float men=smoothstep(.007,.0,abs(e+.002));vec2 b=(uSplit==2?vec2(1.,0.):vec2(0.,1.))*(e>0.?1.:-1.)*men*.03;vec3 A=texture(uA,min(vUv+b,.999)*uKs).rgb,B=texture(uBv,min(vUv+b*.6,.999)*uKs).rgb;c=mix(B,A,k);c*=1.-.45*men*smoothstep(-.007,-.001,e)*(1.-k);c+=.06*men*k;}
  c+=texture(uBl,vUv*uKb).rgb*.045;c=tone(c);vec2 q=vUv-.5;c*=1.-uVig*dot(q,q);c+=(h21(gl_FragCoord.xy)-.5)/255.;o=vec4(c,1.);}`;
 export const FXAA=HEAD+`in vec2 vUv;out vec4 o;uniform sampler2D uS;uniform vec2 uPx,uKs;vec3 tk(vec2 o){return texture(uS,min(vUv*uKs+o,uKs-.5*uPx)).rgb;}float L(vec3 c){return dot(c,vec3(.299,.587,.114));}void main(){vec3 m=tk(vec2(0));float a=L(tk(vec2(-1,-1)*uPx)),b=L(tk(vec2(1,-1)*uPx)),c=L(tk(vec2(-1,1)*uPx)),d=L(tk(vec2(1,1)*uPx)),e=L(m);float lo=min(e,min(min(a,b),min(c,d))),hi=max(e,max(max(a,b),max(c,d)));if(hi-lo<max(.03,hi*.08)){o=vec4(m,1.);return;}vec2 D=vec2(-((a+b)-(c+d)),(a+c)-(b+d));float r=max((a+b+c+d)*.03125,.0078);D=clamp(D/(min(abs(D.x),abs(D.y))+r),-8.,8.)*uPx;vec3 A=.5*(tk(D*(1./3.-.5))+tk(D*(2./3.-.5))),B=A*.5+.25*(tk(-D*.5)+tk(D*.5));float l=L(B);o=vec4(l<lo||l>hi?A:B,1.);}`;
+// low resolution back up to the window: a five-tap Catmull-Rom, held between its neighbours so that edges never ring
+export const UPSCALE=HEAD+`in vec2 vUv;out vec4 o;uniform sampler2D uS;uniform vec2 uPx,uKs;vec3 tk(vec2 u){return textureLod(uS,clamp(u,.5*uPx,uKs-.5*uPx),0.).rgb;}
+void main(){vec2 p=vUv*uKs/uPx,c=floor(p-.5)+.5,f=p-c;vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,t=(c+w2/w12)*uPx,t0=(c-1.)*uPx,t3=(c+2.)*uPx;
+ vec3 m=tk(t),a=tk(vec2(t.x,t0.y)),b=tk(vec2(t0.x,t.y)),d=tk(vec2(t3.x,t.y)),e=tk(vec2(t.x,t3.y));float wm=w12.x*w12.y,wa=w12.x*w0.y,wb=w0.x*w12.y,wd=w3.x*w12.y,we=w12.x*w3.y;vec3 r=(m*wm+a*wa+b*wb+d*wd+e*we)/(wm+wa+wb+wd+we);
+ vec3 lo=min(m,min(min(a,b),min(d,e))),hi=max(m,max(max(a,b),max(d,e)));o=vec4(clamp(r,lo,hi),1.);}`;

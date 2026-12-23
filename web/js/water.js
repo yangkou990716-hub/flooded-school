@@ -35,7 +35,7 @@ export function makeWater(G,opt={}){
     // caustics: every facet of the real surface carries its sunlight to four depths
     // only the tiles the sun reaches; in full sun the pair for what lies under water and the pair for what is above take turns
     const s=SIZE/TN,runs=[]; let sum=0; for(let ty=0;ty<TN;ty++){ let from=-1; for(let tx=0;tx<=TN;tx++){ const x0=W.ox*DX+tx*s,z0=W.oz*DX+ty*s,on=tx<TN&&(!lit?.any||lit.any(x0,z0,x0+s,z0+s)); if(on&&from<0) from=tx; if(!on&&from>=0){ const L=runs[runs.length-1]; if(L&&L[1]===ty*TN+from) L[1]=ty*TN+tx; else runs.push([ty*TN+from,ty*TN+tx]); sum+=tx-from; from=-1; } } }
-    const both=sum<90||W.fresh!==true; turn^=1; W.fresh=true; W.tiles=sum; C.bind(); if(!both) gl.colorMask(!turn,!turn,!!turn,!!turn); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
+    const both=sum<24||W.fresh!==true; turn^=1; W.fresh=true; W.tiles=sum; C.bind(); if(!both) gl.colorMask(!turn,!turn,!!turn,!!turn); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
     if(sum){ gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE); gl.bindVertexArray(tiled); G.use(P.cau,{uH:A.t,uSim:W.sim(),uN:cg.g,uTexel:SIZE/CN,uI0:both||!turn?0:2}); for(const [a,b] of runs) gl.drawElementsInstanced(gl.TRIANGLES,(b-a)*TL*TL*6,gl.UNSIGNED_INT,a*TL*TL*24,both?4:2); gl.disable(gl.BLEND); gl.bindVertexArray(null); } if(!both) gl.colorMask(true,true,true,true);
   };
   return W;
