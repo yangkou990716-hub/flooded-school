@@ -11,9 +11,9 @@ const prepare=(()=>{ let w=null,id=0; const wait=new Map(); const here=async n=>
 const picture=async n=>{ const i=new Image(); i.crossOrigin='anonymous'; i.src=new URL('../data/'+n,import.meta.url).href; await i.decode(); return i; };
 const again=async(f,k=3)=>{ for(;;) try{ return await f(); }catch(e){ if(--k<=0) throw e; await new Promise(r=>setTimeout(r,1500)); } };
 
-// The heaviest places, on a computer that already draws as small as it may: there the edges of what is mirrored in the water and seen through it are not smoothed, which nobody can tell in moving water.
-// render.js makes its pictures anew when their size changes, so each of these asks for a size of its own, a pixel or two wider than what is drawn
-const LEAN={stairwell:[1,{ms:2,msb:0,msc:0}],library:[2,{msb:0,msc:0}],main:[2,{msb:0,msc:0}]};
+// The heaviest places, on a computer that already draws as small as it may: there edges are smoothed twice and not four times, and those of what is mirrored in the water or seen through it not at all,
+// which nobody can tell in moving water. On a Ryzen 5 3500U that is five to seven milliseconds a picture. render.js makes its pictures anew when their size changes, so in these places it is asked for one pixel more than is drawn
+const LEAN={ms:2,msb:0,msc:0}, HEAVY=new Set(['stairwell','library','main']);
 
 async function boot(){
   const gl=cv.getContext('webgl2',{antialias:false,alpha:false,depth:false,stencil:false,powerPreference:'high-performance'}); if(!gl) return say('這台裝置的瀏覽器沒有 WebGL2，畫不出水。');
@@ -22,7 +22,7 @@ async function boot(){
   const [first,sign]=await Promise.all([prepare('main'),picture('signs.jpg')]); await R.addArea(first); R.sign=R.setSign(0,0,sign);
   const later=async()=>{ try{ R.mark=await R.setStrips(await prepare('',new URL('../data/marks.jpg',import.meta.url).href),rest); }catch{ try{ R.mark=R.setSign(0,0,await again(()=>picture('marks.jpg'))); }catch(e){ console.error(e); } } };
   const world=makeWorld(R); world.init(); world.fill('main');
-  const P=makePlayer(world,START),I=makeInput(cv),S=makeAudio(),deep=deepen(S); let well=null; I.any=()=>S.start(); window.__fs={R,P,I,S,world,lean:LEAN};
+  const P=makePlayer(world,START),I=makeInput(cv),S=makeAudio(),deep=deepen(S); let well=null; I.any=()=>S.start(); window.__fs={R,P,I,S,world,opt};
 
   // the rest of the school arrives while the stairs are being walked, a bite in every frame
   const fail={}; let resting=[]; const rest=()=>new Promise(r=>{ let done=false; const go=()=>{ if(!done){ done=true; r(); } }; resting.push(go); setTimeout(go,400); });
@@ -58,7 +58,7 @@ async function boot(){
     world.update(dt,P); P.events.push(...world.events.splice(0)); for(const e of P.events){ if(e.t==='step') world.step(P,e); S.event(e,P); }
     S.room=world.here==='r3'?'hall':world.here[0]==='r'?'class':world.size(P); S.update(dt,P); deep.update(dt,P,world.here==='stairwell'?Math.max(0,-P.cam[1]):null);
     look(dt);
-    const fov=innerWidth<innerHeight?1.35:1.13,lean=R.scale<.6&&LEAN[world.here]||[0,{}]; opt.ms=lean[1].ms??(phone?2:4); opt.msb=lean[1].msb; opt.msc=lean[1].msc; R.frame({see:well&&world.here==='stairwell'?well.see(P.cam,P.pitch,fov):world.see(),sheets:world.sheets(),lens:world.lens(P),p:P.cam,yaw:P.yaw,pitch:P.pitch,roll:P.roll,fov},w+lean[0],h,dt,null,w,h);
+    const fov=innerWidth<innerHeight?1.35:1.13,lean=R.scale<.6&&HEAVY.has(world.here); Object.assign(opt,lean?LEAN:{ms:phone?2:4,msb:undefined,msc:undefined}); R.frame({see:well&&world.here==='stairwell'?well.see(P.cam,P.pitch,fov):world.see(),sheets:world.sheets(),lens:world.lens(P),p:P.cam,yaw:P.yaw,pitch:P.pitch,roll:P.roll,fov},lean?w+1:w,h,dt,null,w,h);
     const next=resting.shift(); if(next) next(); else if((beat=(beat+1)%3)===0) R.warm(); // one bite of loading, or one small piece of getting ready, never both
     adapt(raw); if(!meter.hidden) measure(t,raw); };
   R.ready(R.area,true);
