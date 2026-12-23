@@ -162,7 +162,9 @@ export async function live(fs,r,rest=async()=>{}){ const {R,world}=fs,v=r.verts,
   r.D.sunY=[-4.2,17]; // more room in the sun's map, so that a wall lit aslant does not shade itself in stripes
   // the sheet stands in for the school's blackboards, but only while this place is what is being drawn
   const url=new URL('../data/library.jpg',import.meta.url).href; let tex=null; try{ tex=await R.setStrips(await (await import('./prep.js')).strips(url,256),rest); }catch(e){ const i=new Image(); i.crossOrigin='anonymous'; i.src=url; await i.decode(); tex=R.setSign(0,0,i); }
-  let boards=R.board; const frame=R.frame,drawn=()=>{ const o=String(R.op||''); return o.startsWith('mirror ')?o.slice(7):R.area?.name; }; R.frame=(...a)=>{ R.op=''; return frame(...a); }; Object.defineProperty(R,'board',{configurable:true,get:()=>drawn()===name?tex:boards,set:x=>{ boards=x; }});
+  let boards=R.board; const frame=R.frame,drawn=()=>{ const o=String(R.op||''); return o.startsWith('mirror ')?o.slice(7):R.area?.name; }; // dust in the sun, drawn over the finished picture; if the browser will not have it the library does without
+  let beams=null; try{ const big=(r.m.blocks||[]).filter(b=>['case','post','gallery','mass','step'].includes(b.tag)&&!b.way).map(b=>[b.lo,b.hi]); big.push([[-1,-5,-1],[2.5,-.42,26]],[[10.3,-5,-1],[14,-.42,26]],[[-1,-5,21.8],[14,-.42,26]]); beams=(await import('./library-beams.js')).makeBeams(R,big,[1.9,3.5,16.7,10.9]); }catch(e){ console.warn('no beams',e); }
+  R.frame=(cam,W,H,dt,fbo=null,w=W,h=H)=>{ R.op=''; frame(cam,W,H,dt,fbo,w,h); if(beams&&R.area?.name===name) beams(R.area,cam,W,H,dt,fbo,w,h); }; Object.defineProperty(R,'board',{configurable:true,get:()=>drawn()===name?tex:boards,set:x=>{ boards=x; }});
   // loose things with print on them
   const {KIND:BODY}=await import('./bodies.js'),{Mesh}=await import('./geom.js'),X=PRINT.box,q=(b,m=0)=>[b[0]/PRINT.w,(b[1]+b[3])/PRINT.h,(b[0]+b[2])/PRINT.w,b[1]/PRINT.h],bit=b=>[(b[0]+4)/PRINT.w,(b[1]+b[3]*.3)/PRINT.h,(b[0]+7)/PRINT.w,(b[1]+b[3]*.3-2)/PRINT.h],P=M.BOARD;
   const type=(n,m,K)=>{ BODY[n]={r:.12,m:.4,h:.02,...K}; R.addType(n,m); };
