@@ -142,28 +142,28 @@ def tall(d,W,H):
         y=H*(1-(v/100-bot)/(top-bot)); d.line([(W*.36+r.uniform(-8,8),y+r.uniform(-3,3)),(W*.70+r.uniform(-12,12),y+r.uniform(-3,3))],fill=235,width=6); write(d,W*.74,y-W*.075+r.uniform(-4,4),str(v),int(W*.125),r,col=225,w=1)
         write(d,W*.05,y-W*.065,'12/22',int(W*.105),r,col=165)
 sheet.paste(I(mul(blank(CW,CH),strokes(CW,CH,tall,3,.7)*1.15,(.30,.30,.33))),(CX,CY))
-# four desk tops, .42 by .60 m, seen from the chair
-DX_,DY_,DW,DH=1000,496,252,360
+# four desk tops, .60 by .42 m, seen from the chair
+DX_,DY_,DW,DH=1000,496,360,252
 def desk(i):
     r=random.Random(60+i); a=blank(DW,DH)
-    a*=1-.15*blur(np.clip((field(DW,DH,80,500+i)-.35)*1.8,0,1),12)[...,None]*np.array([.8,.9,1.0]); a*=1+.10*np.exp(-(((np.linspace(0,1,DW)[None]-.5)/.25)**2+((np.linspace(0,1,DH)[:,None]-.62)/.17)**2))[...,None] # where forearms have lain
+    a*=1-.15*blur(np.clip((field(DW,DH,80,500+i)-.35)*1.8,0,1),12)[...,None]*np.array([.8,.9,1.0]); a*=1+.10*np.exp(-(((np.linspace(0,1,DW)[None]-.5)/.27)**2+((np.linspace(0,1,DH)[:,None]-.72)/.22)**2))[...,None] # where forearms have lain
     def f(d,W,H):
         def cnt(x,y,n,s):
             for j in range(n):
                 for q,(p0,p1) in enumerate([((0,0),(.8,0)),((.4,0),(.4,.9)),((.4,.45),(.8,.45)),((.08,.45),(.08,.9)),((-.1,.92),(.95,.9))]): d.line([(x+(j*1.25+p0[0])*s,y+p0[1]*s),(x+(j*1.25+p1[0])*s,y+p1[1]*s)],fill=210,width=5)
-        if i==0: cnt(W*.10,H*.10,6,W*.085); write(d,W*.62,H*.84,'30+1',int(W*.12),r,col=190,w=1); [d.arc((W*.55+k*6,H*.30+k*5,W*.85-k*6,H*.46-k*5),0,350,fill=120+k*8,width=4) for k in range(9)]
-        if i==1: [d.line([(W*(.12+.055*k),H*.90),(W*(.12+.055*k),H*(.90-.012-(.02 if k%5==0 else 0)))],fill=180,width=4) for k in range(15)]; d.polygon([(W*.30,H*.22),(W*.62,H*.13),(W*.74,H*.22),(W*.62,H*.31)],outline=200,width=5); d.line([(W*.30,H*.22),(W*.20,H*.15),(W*.20,H*.29),(W*.30,H*.22)],fill=200,width=5); d.ellipse((W*.64,H*.20,W*.665,H*.215),fill=220); [d.arc((W*(.36+k*.09),H*.18,W*(.44+k*.09),H*.26),280,80,fill=170,width=4) for k in range(3)]
-        if i==2: write(d,W*.12,H*.10,'還有幾節',int(W*.12),r,col=200,w=1); write(d,W*.58,H*.17,'沒有了',int(W*.11),r,col=150,w=0); d.line([(W*.5,H*.36),(W*.5,H*.93)],fill=235,width=7); d.line([(W*.503,H*.36),(W*.503,H*.93)],fill=235,width=5)
-        if i==3: [d.line([(W*.62,H*(.12+k*.028)),(W*(.62+.26*r.uniform(.8,1)),H*(.12+k*.028)+r.uniform(-6,6))],fill=160,width=9) for k in range(8)]; write(d,W*.12,H*.80,'林',int(W*.17),r,col=120,w=1)
+        if i==0: cnt(W*.08,H*.12,6,W*.055); write(d,W*.72,H*.76,'30+1',int(W*.075),r,col=190,w=1); [d.arc((W*.66+k*6,H*.26+k*5,W*.86-k*6,H*.50-k*5),0,350,fill=120+k*8,width=4) for k in range(9)]
+        if i==1: [d.line([(W*(.08+.032*k),H*.965),(W*(.08+.032*k),H*(.965-.022-(.03 if k%5==0 else 0)))],fill=180,width=4) for k in range(20)]; d.polygon([(W*.20,H*.26),(W*.40,H*.14),(W*.48,H*.26),(W*.40,H*.38)],outline=200,width=5); d.line([(W*.20,H*.26),(W*.13,H*.16),(W*.13,H*.36),(W*.20,H*.26)],fill=200,width=5); d.ellipse((W*.42,H*.23,W*.437,H*.255),fill=220); [d.arc((W*(.24+k*.055),H*.20,W*(.29+k*.055),H*.32),280,80,fill=170,width=4) for k in range(3)]
+        if i==2: write(d,W*.08,H*.10,'還有幾節',int(W*.075),r,col=200,w=1); write(d,W*.36,H*.22,'沒有了',int(W*.068),r,col=150,w=0); d.line([(W*.635,H*.03),(W*.63,H*.96)],fill=235,width=7); d.line([(W*.638,H*.03),(W*.633,H*.96)],fill=235,width=5) # this side is mine
+        if i==3: [d.line([(W*.66,H*(.12+k*.042)),(W*(.66+.22*r.uniform(.8,1)),H*(.12+k*.042)+r.uniform(-6,6))],fill=160,width=9) for k in range(8)]; write(d,W*.08,H*.70,'林',int(W*.10),r,col=120,w=1)
     m=strokes(DW,DH,f,4,.75); a=mul(a,m*1.1,(.36,.35,.37))
     def cut(d,W,H):
         for k in range(26): x,y,t,l=r.random()*W,r.random()*H,r.gauss(.1,.5),W*r.uniform(.03,.28); d.line([(x,y),(x+math.cos(t)*l,y+math.sin(t)*l)],fill=r.randint(60,190),width=r.choice([2,2,3,5]))
         for k in range(8): x,y=r.random()*W,r.random()*H; q=r.uniform(3,9); d.ellipse((x-q,y-q,x+q,y+q),fill=200)
     a=mul(a,strokes(DW,DH,cut,4,.4)*.75,(.42,.36,.30)); 
-    if i in(1,3): yy,xx=np.mgrid[0:DH,0:DW]; ring=np.abs(np.hypot(xx-DW*(.74 if i==1 else .3),yy-DH*(.74 if i==1 else .42))-DW*.125); a=mul(a,np.exp(-(ring/2.0)**2)*(.25+.6*field(DW,DH,30,700+i)),(.55,.5,.44)) # a wet cup stood here
-    if i==0: a[int(DH*.55):int(DH*.55)+34,int(DW*.70):int(DW*.70)+44]*=np.array([1.12,1.10,1.02])
+    if i in(1,3): yy,xx=np.mgrid[0:DH,0:DW]; ring=np.abs(np.hypot(xx-DW*(.80 if i==1 else .3),yy-DH*(.62 if i==1 else .40))-DW*.062); a=mul(a,np.exp(-(ring/2.0)**2)*(.25+.6*field(DW,DH,30,700+i)),(.55,.5,.44)) # a wet cup stood here
+    if i==0: a[int(DH*.62):int(DH*.62)+30,int(DW*.52):int(DW*.52)+40]*=np.array([1.12,1.10,1.02])
     e=np.minimum.reduce([np.arange(DW)[None]*np.ones((DH,1)),np.arange(DW)[::-1][None]*np.ones((DH,1)),np.arange(DH)[:,None]*np.ones((1,DW)),np.arange(DH)[::-1][:,None]*np.ones((1,DW))]); a*=1+.17*np.exp(-e/(1.2+5*field(DW,DH,26,720+i)))[...,None] # corners worn pale
-    sheet.paste(I(a),(DX_+i*(DW+8),DY_))
+    sheet.paste(I(a),(DX_+(i%2)*(DW+8),DY_+(i//2)*(DH+8)))
 for i in range(4): desk(i)
 # what is left on walls, eight squares of half a metre: four of scuffs, two of tape, one of glue, one drawn by somebody small
 SY,SQ=1320,248
@@ -175,7 +175,7 @@ def spot(i):
                 x,y=W*r.uniform(.15,.8),H*r.uniform(.25,.9); L=W*r.uniform(.05,.30); t=r.gauss(0,.22); w=r.choice([4,5,7,11,18]); cu=r.uniform(-.05,.05); P=[(x+L*q,y+L*q*math.tan(t)-H*cu*math.sin(q*3.1)) for q in np.linspace(0,1,24)]; d.line(P,fill=r.randint(90,215),width=w,joint='curve')
         m=strokes(SQ,SQ,f,4,1.0); sk=cv2.resize(field(SQ,SQ,3,800+i)[:, :SQ//6],(SQ,SQ)); a=mul(a,blur(m,.7)*soft*np.clip(sk*1.9-.25,0,1),(.40,.39,.40)); a=mul(a,blur(np.clip(field(SQ,SQ,90,820+i)-.4,0,1),14)*soft*.5,(.75,.73,.68))
         if i==2: # paint knocked off by a chair back
-            c=(field(SQ,SQ,16,830)+field(SQ,SQ,6,831)*.35>.86)*np.exp(-(((xx-.5)/.24)**2+((yy-.45)/.07)**2)); c=blur((c>.35).astype('f4'),.6); a=a*(1-c[...,None])+c[...,None]*np.array([.80,.79,.75])*N0*1.02; a=mul(a,np.clip(blur(c,1.6)-c,0,1)*1.2,(.4,.4,.4))
+            yl=.45+.03*np.sin(xx*7)+.02*(field(SQ,SQ,14,833)-.5); w_=.030*np.clip(1-((xx-.47)/.33)**2,0,1)*(.35+1.1*field(SQ,SQ,9,830)); c=blur(((np.abs(yy-yl)<w_)&(field(SQ,SQ,5,831)>.30)).astype('f4'),.7); a=a*(1-c[...,None])+c[...,None]*np.array([.80,.79,.75])*N0*1.02; a=mul(a,np.clip(blur(c,1.6)-c,0,1)*1.2,(.4,.4,.4))
     elif i in(4,5):
         L=[(.16,.18,.30,8),(.80,.17,.26,-14),(.17,.83,.28,-6),(.82,.84,.10,20)] if i==4 else [(.5,.30,.5,3),(.46,.52,.34,-4)]
         for (x,y,l,g) in L:
@@ -191,5 +191,10 @@ def spot(i):
         a=mul(a,strokes(SQ,SQ,f,4,1.0),(.36,.40,.62))
     sheet.paste(I(a),(4+i*256,SY))
 for i in range(8): spot(i)
-META.update({'pages':[0,0,PW,PH,6],'photo':[PX,PY,PWD,PHT],'tall':[CX,CY,CW,CH],'desks':[DX_,DY_,DW,DH,DW+8],'spots':[4,SY,SQ,256]})
+# labels on exercise books: four, 200 by 132
+for i,(t,n) in enumerate([('國語','林予安'),('數學','許牧恩'),('自然','31'),('聯絡簿','')]):
+    W,H=600,396; r=random.Random(20+i); m=Image.new('RGB',(W,H),(240,236,222)); d=ImageDraw.Draw(m); d.rounded_rectangle((14,14,W-14,H-14),26,outline=(176,60,52),width=6); d.rounded_rectangle((28,28,W-28,H-28),20,outline=(176,60,52),width=2)
+    f=F('NotoSerifTC_wght.ttf',92); d.text(((W-d.textlength(t,font=f))/2,40),t,font=f,fill=(70,58,54)); d.text((60,206),'三年二班',font=F('NotoSerifTC_wght.ttf',44),fill=(100,88,80)); d.line([(270,330),(540,330)],fill=(150,140,130),width=3); d.text((60,282),'姓名',font=F('NotoSerifTC_wght.ttf',44),fill=(100,88,80)); k=Image.new('L',(W,H),0); write(ImageDraw.Draw(k),290,262,n,66,r,w=2)
+    k=np.asarray(k,'f4')/255; a=A(m)*(1-np.clip(blur(k,1)+.5*blur(k,8),0,1)[...,None]*(1-np.array([.10,.13,.38]))); a*=(1-.16*blur(np.clip((field(W,H,190,900+i)-.4)*2,0,1),20))[...,None]*np.array([1,.98,.92]); sheet.paste(I(a).resize((200,132),Image.LANCZOS),(1000+i*208,1030))
+META.update({'labels':[1000,1030,200,132,208],'pages':[0,0,PW,PH,6],'photo':[PX,PY,PWD,PHT],'tall':[CX,CY,CW,CH],'desks':[DX_,DY_,DW,DH,DW+8,DH+8],'spots':[4,SY,SQ,256]})
 sheet.save(OUT,quality=90,subsampling=0); print(json.dumps(META))
