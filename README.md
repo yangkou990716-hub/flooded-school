@@ -117,7 +117,7 @@ export function plan(){ const k=new Kit('名字');
 
 ## 進度
 
-第二輪完成（2026-12-23）。三步都過，已發佈到線上並合併到 `main`。標籤 `v2` 還沒上 GitHub：Claude 的環境只准推分支，要由使用者在 GitHub 的 Releases 頁建立，目標選 `main`。每一步都用程式檢查，數字在下面。
+第二輪完成（2026-12-23）。三步都過，已發佈到線上並合併到 `main`。標籤是 `v2`。Claude 的環境只能推分支，標籤要在 GitHub 的 Releases 頁建立。每一步都用程式檢查，數字在下面。
 
 第二輪之前的線上版留在分支 `backup/before-dream-2026-12-23`，另有一份私人 artifact「淹水的學校（第一版備份 2026-12-23）」。
 
