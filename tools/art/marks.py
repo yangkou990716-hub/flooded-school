@@ -137,8 +137,8 @@ def strokes(w,h,fn,k=3,b=.8): m=Image.new('L',(w*k,h*k),0); fn(ImageDraw.Draw(m)
 # how tall somebody was, on a door post: always the same day
 CX,CY,CW,CH=776,496,208,800
 def tall(d,W,H):
-    r=random.Random(3); top,bot=2.10,1.06 # metres over the floor
-    for v in (109,113,116,120,124,127,132,136,139,206):
+    r=random.Random(3); top,bot=2.10,1.24 # metres over the floor
+    for v in (129,132,134,138,141,206):
         y=H*(1-(v/100-bot)/(top-bot)); d.line([(W*.36+r.uniform(-8,8),y+r.uniform(-3,3)),(W*.70+r.uniform(-12,12),y+r.uniform(-3,3))],fill=235,width=6); write(d,W*.74,y-W*.075+r.uniform(-4,4),str(v),int(W*.125),r,col=225,w=1)
         write(d,W*.05,y-W*.065,'12/22',int(W*.105),r,col=165)
 sheet.paste(I(mul(blank(CW,CH),strokes(CW,CH,tall,3,.7)*1.15,(.30,.30,.33))),(CX,CY))

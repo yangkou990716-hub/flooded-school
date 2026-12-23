@@ -1,9 +1,9 @@
 // What is where, which doors stand open, which rooms are in sight, and what changes when nobody looks.
 import { F3, ROOMS, doorsOf, DOOR } from './layout.js';
-import * as K from './rooms.js'; import { makeBodies } from './bodies.js'; import { fwd } from './math.js'; import { query } from './carve.js'; import { CON } from './kit.js'; import { makeBehind, WET } from './behind.js';
+import * as K from './rooms.js'; import { makeBodies } from './bodies.js'; import { fwd } from './math.js'; import { query } from './carve.js'; import { CON } from './kit.js'; import { makeBehind, WET } from './behind.js'; import { makeStrange, TYPES } from './strange.js';
 export function makeWorld(R){
   const W={water:R.water,doors:[],here:'main',visits:{},events:[]}, A=R.areas; const B=W.bodies=makeBodies(W); R.water.onpush=B.wave;
-  for(const [k,f] of [['desk',K.deskMesh],['chair',K.chairMesh],['book',K.bookMesh],['paper',K.paperMesh],['door',K.doorMesh],['ball',K.ballMesh],['leaf',K.leafMesh]]) R.addType(k,f());
+  for(const [k,f] of [['desk',K.deskMesh],['chair',K.chairMesh],['book',K.bookMesh],['paper',K.paperMesh],['door',K.doorMesh],['ball',K.ballMesh],['leaf',K.leafMesh],...Object.entries(TYPES)]) R.addType(k,f());
   for(const r of ROOMS) doorsOf(r).forEach((d,i)=>W.doors.push({id:r.id+i,room:r.id,x0:d[0],x1:d[1],a:0,t:0,w:0,ready:false}));
   const colOf=n=>A[n]?.m.colliders||[]; let cols=[],stamp='';
   W.solids=n=>n==='main'?colOf('main'):colOf(n);
@@ -29,8 +29,8 @@ export function makeWorld(R){
   W.fill=n=>{ for(const f of A[n].m.things||[]) B.add(n,...f); B.changed.add(n); };
   W.ready=n=>{ for(const d of home) if(d.room===n) d.ready=true; };
   // wet feet on dry floor leave prints that dry slowly
-  const prints=[]; W.print=(area,x,y,z,yaw,left,a)=>{ prints.push({area,x,y,z,yaw,left,a}); if(prints.filter(p=>p.area===area).length>16) prints.splice(prints.findIndex(p=>p.area===area),1); };
-  let pt=0; const printsToGpu=(dt)=>{ pt+=dt; for(const p of prints) p.a-=dt*.009; for(let i=prints.length-1;i>=0;i--) if(prints[i].a<=.02) prints.splice(i,1); if(pt<.2) return; pt=0; for(const n of Object.keys(A).filter(n=>A[n].m.voids||n==='r3')){ const q=A[n]; if(!q) continue; const L=prints.filter(p=>p.area===n),O=[]; for(const s of [0,1]) L.filter(p=>p.left===!!s).slice(-8).forEach((p,i)=>O[i*2+s]=p); const pa=new Float32Array(64),pb=new Float32Array(16); let c=0; O.forEach((p,i)=>{ if(p){ pa.set([p.x,p.y,p.z,p.yaw],i*4); pb[i]=Math.min(1,p.a); c=i+1; } else pa[i*4+1]=-99; }); for(let i=0;i<c;i++) if(!O[i]) pa[i*4+1]=-99; q.pa=pa; q.pb=pb; q.pn=c; } };
+  const prints=[]; W.print=(area,x,y,z,yaw,left,a,stay)=>{ prints.push({area,x,y,z,yaw,left,a,stay}); if(prints.filter(p=>p.area===area).length>26) prints.splice(prints.findIndex(p=>p.area===area&&!p.stay),1); }; W.stays=(n,on)=>{ for(const p of prints) if(p.area===n&&p.stay) p.off=!on; };
+  let pt=0; const printsToGpu=(dt)=>{ pt+=dt; for(const p of prints) if(!p.stay) p.a-=dt*.009; for(let i=prints.length-1;i>=0;i--) if(prints[i].a<=.02) prints.splice(i,1); if(pt<.2) return; pt=0; for(const n of Object.keys(A).filter(n=>A[n].m.voids||n==='r3')){ const q=A[n]; if(!q) continue; const L=prints.filter(p=>p.area===n&&!p.off),O=[]; for(const s of [0,1]){ const k=L.filter(p=>p.left===!!s),st=k.filter(p=>p.stay).slice(0,8),mv=k.filter(p=>!p.stay); [...st,...mv.slice(Math.max(0,mv.length+st.length-8))].slice(0,8).forEach((p,i)=>O[i*2+s]=p); } const pa=new Float32Array(64),pb=new Float32Array(16); let c=0; O.forEach((p,i)=>{ if(p){ pa.set([p.x,p.y,p.z,p.yaw],i*4); pb[i]=Math.min(1,p.a); c=i+1; } else pa[i*4+1]=-99; }); for(let i=0;i<c;i++) if(!O[i]) pa[i*4+1]=-99; q.pa=pa; q.pb=pb; q.pn=c; } };
   W.step=(P,e)=>{ if(e.depth>.004||P.wet<.1||P.swim>.4) return; const f=fwd(P.yaw,0),l=P.phase%2<1,s=l?-.09:.09; W.print(W.here==='r3'?'r3':HOST(W.here),P.p[0]+Math.cos(P.yaw)*s+f[0]*.1,P.p[1],P.p[2]-Math.sin(P.yaw)*s+f[2]*.1,P.yaw,l,Math.min(1,.4+P.wet*1.5)); };
   // one small thing, once per absence, never while it could be seen
   const chairs=n=>B.list.filter(b=>b.area===n&&b.type==='chair'&&b.mode==='stand');
@@ -73,15 +73,15 @@ export function makeWorld(R){
   // how the tubes burn there this time: off, failing, or full. There is no order to it. Where no daylight comes in at all they are never quite out
   const burn=n=>{ const v=(A[n].m.voids||[]).filter(v=>!v.way&&v.hi[1]>1.2&&(v.hi[0]-v.lo[0])*(v.hi[2]-v.lo[2])>6),l=v.map(v=>{ const [a,b,c]=R.probeAt({...A[n],pl:null},[(v.lo[0]+v.hi[0])/2,Math.max(v.lo[1],-.4)+1.5,(v.lo[2]+v.hi[2])/2]); return .3*a+.55*b+.15*c; }).sort((a,b)=>a-b),day=l[l.length>>1]||0,r=Math.random(),q=Math.random(); return day<.008?(r<.45?.22+.2*q:r<.75?.6+.4*q:1.2+.7*q):r<.34?(day<.04?.12:0):r<.52?.08+.2*q:r<.76?.5+.5*q:1.2+.7*q; }; W.burn=burn;
   const owner={}; W.arrive=(n,nd,Y,lv=0)=>{ const r=()=>Math.random(),mine=()=>B.list.filter(b=>b.area===n),old=owner[n]; if(old!==nd){ if(old) old.snap=mine().map(b=>({...b,awake:false})); for(let i=B.list.length;i--;) if(B.list[i].area===n) B.list.splice(i,1); if(nd.snap) for(const b of nd.snap) B.list.push(b); else { const how=nd.how??Math.floor(r()*5),turn=[0,Math.PI,Math.PI/2,0,0][how]; for(const f of A[n].m.things||[]){ const [ty,x,z,yaw,o]=f; if(how===3&&r()<.45) continue; const b=B.add(n,ty,x,z,yaw,{...o}); if(b.mode==='float'){ const q=[b.x,b.z]; b.x+=(r()-.5)*2.4; b.z+=(r()-.5)*2.4; if(!W.free(b)) [b.x,b.z]=q; continue; } if(how===4){ const q=[b.x,b.z,b.yaw]; b.x+=(r()-.5)*.9; b.z+=(r()-.5)*.9; b.yaw+=(r()-.5)*2.5; if(!W.free(b)) [b.x,b.z,b.yaw]=q; } else if(turn&&ty==='chair'){ const q=[b.x,b.z,b.yaw],c=[b.x+.44*Math.cos(b.yaw),b.z-.44*Math.sin(b.yaw)]; b.yaw+=turn; b.x=c[0]-.44*Math.cos(b.yaw); b.z=c[1]+.44*Math.sin(b.yaw); if(!W.free(b)) [b.x,b.z,b.yaw]=q; } else b.yaw+=turn; } } owner[n]=nd; nd.v??=1+Math.floor(r()*5); }
-    else nd.v??=0; R.setDim?.(A[n],nd.dim??=burn(n)); const back=(nd.times||0)>0; for(const b of mine()) if(b.mode==='float') b.y+=(A[n].lv||0)-(b.lv||0); H.arrive(n,nd,Y,lv,back); for(const k of H.group(n)) for(const b of B.list) if(b.area===k) b.lv=A[k].lv||0; nd.times=(nd.times||0)+1;
+    else nd.v??=0; R.setDim?.(A[n],nd.dim??=burn(n)); const back=(nd.times||0)>0; for(const b of mine()) if(b.mode==='float') b.y+=(A[n].lv||0)-(b.lv||0); H.arrive(n,nd,Y,lv,back); odd.arrive(n,nd,Y,back); for(const k of H.group(n)) for(const b of B.list) if(b.area===k) b.lv=A[k].lv||0; nd.times=(nd.times||0)+1;
     A[n].var=nd.v; B.changed.add(n); };
   // wet steps that lead in from the way one comes by, though nobody else is here
   W.trail=(n,Y)=>{ const s=Math.sin(Y.yaw),co=Math.cos(Y.yaw); let k=0; for(let i=0;i<9;i++){ const a=-.4-i*.56,e=(i&1?.1:-.1),x=Y.p[0]+a*co-e*s,z=Y.p[1]+a*s+e*co,fl=W.q.floor(x,z,Y.y+.6); if(fl>(A[n].lv||0)+.02&&W.q.in(x,fl+.5,z)){ W.print(n,x,fl,z,Math.atan2(co,s),!!(i&1),1.5); k++; } } return k>2; };
-  const H=W.behind=makeBehind(W,R,B); W.rooms=()=>home; W.again=(n,doors)=>{ delete kept[n]; stamp=''; if(doors) doorsToGpu(); };
+  const H=W.behind=makeBehind(W,R,B); const odd=W.strange=makeStrange(W,R,B); W.rooms=()=>home; W.again=(n,doors)=>{ delete kept[n]; stamp=''; if(doors) doorsToGpu(); };
   owner.main=node; node.v=0; node.times=1; node.dim=.75; R.setDim?.(A.main,.75); node.still=false; H.nd=node; H.n='main'; H.seen=new Map(); H.quiet=0;
   W.see=()=>{ if(W.here!=='main'&&HOST(W.here)===W.here) return [{A:A[W.here]}]; const rect=(n)=>W.doors.filter(d=>d.room===n&&d.a>.02).map(d=>[d.x0,d.x1,F3,F3+DOOR.h,-.21]); const o=[{A:A[W.here]}]; if(W.here==='main'){ for(const r of ROOMS) if(A[r.id]&&W.open(r.id)) o.push({A:A[r.id],through:rect(r.id)}); } else if(W.open(W.here)) o.push({A:A.main,through:rect(W.here)}); else o.push({A:A.main,through:rect0(W.here)}); return o; };
   const rect0=n=>W.doors.filter(d=>d.room===n).map(d=>[d.x0,d.x1,F3,F3+DOOR.h,-.21]);
   W.free=(b,x=b.x,z=b.z)=>{ if(b.area!==HOST(W.here)||!W.q) return true; const y=Math.max(b.y,-.3)+.06,r=b.K.r*.9; return W.q.in(x+r,y,z)&&W.q.in(x-r,y,z)&&W.q.in(x,y,z+r)&&W.q.in(x,y,z-r); };
-  W.init=()=>{ doorsToGpu(); refresh(); obstacles(); };
+  W.init=()=>{ doorsToGpu(); refresh(); obstacles(); if(!node.begun&&A.main){ node.begun=1; odd.arrive('main',node,null,false); } };
   return W;
 }

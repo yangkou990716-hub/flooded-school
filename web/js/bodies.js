@@ -1,6 +1,6 @@
 // Loose things: chairs, desks, books, paper. They answer to being walked into and to the waves, and stay where they end up.
 import { F3 } from './layout.js';
-export const KIND={ leaf:{r:.1,h:2.1}, // r footprint, m mass, sink depth when afloat, how long until waterlogged (s of being disturbed)
+export const KIND={ leaf:{r:.1,h:2.1}, shoe:{r:.05,m:.2,h:.07}, boat:{r:.09,m:.02,h:.09}, umb:{r:.30,m:1.2,h:.9}, photo:{r:.1,h:.3}, // r footprint, m mass, sink depth when afloat, how long until waterlogged (s of being disturbed)
   desk:{r:.33,m:26,legs:[[-.19,-.28],[.155,-.28],[-.19,.245],[.155,.245]],lw:.035,h:.72}, chair:{r:.21,m:4.2,legs:[[-.18,-.18],[-.18,.15],[.15,-.18],[.15,.15]],lw:.03,h:.42},
   book:{r:.13,m:.5,h:.03,soak:26}, paper:{r:.13,m:.02,h:.01}, ball:{r:.12,m:.6,h:.24} };
 const qy=a=>[0,Math.sin(a/2),0,Math.cos(a/2)], qmul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];

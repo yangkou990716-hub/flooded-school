@@ -133,7 +133,7 @@ export class Mesh {
   }
   buildLoose(maxEdge=.36){
     for(const q of this.quads){ q.rects=[{lx:0,ly:0}]; q.lw=q.lh=2; } this.lmW=this.lmH=1; const flat=this.quads.map(q=>q.live), y=this.build(null,maxEdge), v=y.verts, sd=y.stride; this.quads.forEach((q,i)=>q.live=flat[i]);
-    for(let i=0;i<v.length;i+=sd){ v[i+8]=-1; v[i+9]=0; const n=v[i+4],k=n>.5?1.05:n<-.5?.42:.78; v[i+10]=v[i+11]=v[i+12]=k; }
+    for(let i=0;i<v.length;i+=sd){ v[i+8]=-1; v[i+9]=0; const n=v[i+4],k=n>0?.78+.27*n:.78+.36*n; v[i+10]=v[i+11]=v[i+12]=k; }
     const all=new Uint32Array(y.above.length+y.below.length); all.set(y.above); all.set(y.below,y.above.length); return {verts:v,stride:sd,index:all};
   }
 }
