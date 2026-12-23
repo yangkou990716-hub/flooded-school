@@ -1,10 +1,12 @@
 # 圖書館（分支 `library`，從 tag `v2` 開）
 
-**狀態：進行中**（東西都做好了，只剩在筆電上量幀數）
+**狀態：進行中**（成品已經放在私人 artifact；看圖時發現幾處小錯，正在重烤修正版）
 
 ## 下一個動作（照這行接著做）
 
-**問使用者能不能在筆電上量幀數**（別的對話可能正在用那台電腦，沒答應之前不要量）。答應後：在 Claude 桌面 app 的內建瀏覽器開下面那個私人 artifact，網址加 `#fps`，八個起點各站 20 秒、再走一圈，記平均和最慢 5 %。如果低於 30 fps，先從 `library-beams.js` 的步數和 `library.js` 裡 3072 的陽光圖減起（都不用重烤）。
+1. 夾層底下有根柱子穿過閱覽桌、幾張水底的椅子卡進書架、鞋櫃卡進柱子、夾層底下的牆角漏光：形狀都改好了，**正在重烤**：`node tools/library-bake.mjs 96 32`（約 22 分鐘）→ 五項檢查 → commit → 更新私人 artifact 的 `js/library.js`、`data/library.js`、`index.html`。
+   如果切斷在這裡：`git checkout bc0e5c2 -- web/js/library.js web/data/library.js` 就回到上一個光對得上的版本（和私人 artifact 上的一樣）。
+2. **問使用者能不能在筆電上量幀數**（別的對話可能正在用那台電腦，沒答應之前不要量）。答應後：在 Claude 桌面 app 的內建瀏覽器開下面那個私人 artifact，網址加 `#fps`，八個起點各站 20 秒、再走一圈，記平均和最慢 5 %。如果低於 30 fps，先從 `library-beams.js` 的步數和 `library.js` 裡 3072 的陽光圖減起（都不用重烤）。
 
 測試用的私人 artifact（只有使用者自己看得到，**不是**線上遊戲）：https://claude.ai/artifact/6H9iGkzzVcBkapqf1PbNSB ，slug `2abef65a-c4a7-4dd6-943d-7e0425aeacd8`。更新它：`index.html` 用 `web/library.html`，其他檔案照 `web/js`、`web/data`（不含 `.bin`）原樣放。
 
