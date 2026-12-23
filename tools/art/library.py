@@ -276,6 +276,9 @@ ymeta=dict(name='same',b=[]);
 ys=np.zeros((hs,34*3+2,3),np.float32)+.03; tt=np.zeros((18,34*3+2,3),np.float32)
 for i in range(3): ys[hs-s.shape[0]:,i*34:i*34+33]=s; tt[:,i*34:i*34+33]=t
 SAME=(sx+3*292+2+424,Y1)
+def plaque(w=420,h=86):
+    a=np.ones((h,w,3),np.float32)*np.array([.17,.10,.065],np.float32); a*=(1+.5*(noise(h,w,(2,60),200)-.5)+.25*(noise(h,w,(1.3,30),201)-.5))[...,None]; m=Ink(w,h); m.rect(5,5,w-5,h-5,255,1.6); m.across('開卷有益',w/2+8,h/2+1,58,'kai','c',34); lay(a,m.arr()*(.82+.3*noise(h,w,6,202)).clip(0,1),(205,164,84),.95); m=Ink(w,h); m.down('壬寅年立',24,20,10,'kaim',1.1); lay(a,m.arr(),(196,156,80),.7); return img(a)
+place('plaque',plaque(),sx+3*292+2,Y1+294)
 print('same goes to',SAME,'needs',34*3+2,20+hs)
 if SAME[0]+104<=W: put(tt,SAME[0],SAME[1]); put(ys,SAME[0],SAME[1]+20); meta.append(dict(name='same',y=SAME[1]+20,h=hs,mm=262,b=[[SAME[0]+i*34,33,s.shape[0],[round(float(v),3) for v in s[30:240].reshape(-1,3).mean(0)]] for i in range(3)]))
 print('sheet used to',max(b[1]+b[3] for b in box.values()),'of',H); A.save(OUT+'/data/library.jpg',quality=90,subsampling=0)

@@ -4,7 +4,7 @@
 
 ## 下一個動作（照這行接著做）
 
-整間的幾何已經蓋好，`lint`、`fit`、`reach`、`ways` 都過。下一步：試烤（`node tools/bake.mjs library 24 10 && node tools/pack.mjs library`，約 3 分鐘），開 `web/library.html` 從夾層、過水橋、中庭水下、暗端看一遍，修最醜的地方；然後做借還書台、漂書、書卡。
+家具、漂書、書卡、桌燈都放進去了，檢查全過。下一步：試烤 `node tools/library-bake.mjs 24 10`（約 5 分鐘，會自己 pack），開 `web/library.html` 一個角度一個角度挑毛病；滿意後正式烤 `node tools/library-bake.mjs 96 32`，把 `web/data/library.js` 放進 repo。
 
 ## 規矩
 
@@ -20,7 +20,7 @@
 - [x] 第一條走道：最醜的一點是斜射陽光的鋸齒邊，已修（陽光圖只蓋窗戶照得到的範圍，頁面端再加細），近處全黑也修了；同一個鏡頭比過
 - [x] `web/library.html`：測試頁，等於原本的遊戲加上「怎麼接上」那一行，開場直接站在圖書館裡
 
-試烤的光 `web/data/library.js` 沒有放進 repo，自己跑：`node tools/unpack.mjs && node tools/bake.mjs library 24 10 && node tools/pack.mjs library`（約一分鐘）。
+圖書館的光要用 `tools/library-bake.mjs`（三輪相加：日光、天花板一點點補光、桌燈），不要只跑 `bake.mjs`，那樣桌燈不會亮。
 
 ## 怎麼接上
 
