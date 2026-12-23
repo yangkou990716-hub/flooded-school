@@ -1,5 +1,5 @@
 // Places. Each is one tangle carved out of the solid, with several ways out. None of them is a plan an architect would draw.
-import {replay} from './dress.js'; import {DRESSED} from './dressed.js';
+import {replay} from './dress.js'; import {DRESSED} from './dressed.js'; import {more} from './exits.js';
 import {MAT as M} from './geom.js'; import {Kit, RISE, GO} from './kit.js'; import {SIGN, ROOMS, doorsOf} from './layout.js';
 const W=-.42, D=.24, L=1.23, U=2.88, B=-3.72, B2=-2.07, PI=Math.PI;
 // wall kinds: 0 green dado, .11 white square tile with a brick band, .15 tan split tile, .19 washed pebble below, .23 pale blue mosaic, .5 all white
@@ -7,7 +7,7 @@ export const S={ green:{wall:{mat:M.WALL,tint:0}}, white:{wall:{mat:M.WALL,tint:
 const DEF={skin:1,wall:{mat:M.WALL,tint:0},floor:{mat:M.TERRAZZO,tint:0},ceil:{mat:M.CEIL,tint:0}};
 export const done=(k)=>{ k.c.faces(k.m,DEF); const m=k.m; m.voids=k.c.v; m.blocks=k.c.blocks; m.exits=k.exits; m.texel=.07;
   // where reflections are gathered: one spot in every hollow large enough to stand about in
-  m.env=k.c.v.filter(v=>['step','window','hole','slot','door'].indexOf(v.tag)<0&&(v.hi[0]-v.lo[0])*(v.hi[2]-v.lo[2])>14&&v.hi[1]>1.2).map(v=>{ const c=[0,0]; for(const p of v.poly){ c[0]+=p[0]/v.poly.length; c[1]+=p[1]/v.poly.length; } const f=Math.max(v.lo[1],-.42); return {p:[c[0],Math.max(1.0,f+1.45),c[1]],a:[v.lo[0],f,v.lo[2]],b:[v.hi[0],v.hi[1],v.hi[2]]}; }); const B=[0,2].map(i=>[Math.min(...k.c.v.map(v=>v.lo[i])),Math.max(...k.c.v.map(v=>v.hi[i]))]),T=Math.max(...k.c.v.map(v=>v.hi[1])); m.box3={x:B[0],z:B[1],top:T};
+  m.env=k.c.v.filter(v=>['step','window','hole','slot','door'].indexOf(v.tag)<0&&(v.hi[0]-v.lo[0])*(v.hi[2]-v.lo[2])>14&&v.hi[1]>1.2).map(v=>{ const c=[0,0]; for(const p of v.poly){ c[0]+=p[0]/v.poly.length; c[1]+=p[1]/v.poly.length; } const f=Math.max(v.lo[1],-.42); return {p:[c[0],Math.max(1.0,f+1.45),c[1]],a:[v.lo[0],f,v.lo[2]],b:[v.hi[0],v.hi[1],v.hi[2]]}; }); const B=[0,2].map(i=>[Math.min(...k.c.v.map(v=>v.lo[i])),Math.max(...k.c.v.map(v=>v.hi[i]))]),T=Math.max(...k.c.v.map(v=>v.hi[1])); const own=k.c.v.filter(v=>!v.way),I=[0,2].map(i=>[Math.min(...own.map(v=>v.lo[i])),Math.max(...own.map(v=>v.hi[i]))]); m.box3={x:B[0],z:B[1],top:T,in:{x:I[0],z:I[1],top:Math.max(...own.map(v=>v.hi[1]))}}; // in: without the ways between, which the sun never reaches
   return m.pack(1024,.07); };
 export function plan1(){ const k=new Kit('main'),H=2.53; // underside of the slab over the wet level
   // ---- hollows
@@ -76,7 +76,7 @@ export function plan1(){ const k=new Kit('main'),H=2.53; // underside of the sla
   // ---- ways on
   k.exit('z',[11.0,16.5],1.81,D); k.exit('dark',[30.2,7.0],.86,D); k.exit('up',[23.9,12.38],1.124,U,'lo'); k.exit('up',[5.4,10.78],1.95,U,'hi');
   replay(k,DRESSED.main);
-  return k; }
+  return more(k,'main'); }
 
 // ---- k2: one tall hall with stairs that cross it in every direction and doors at heights no storey has
 export function plan2(){ const k=new Kit('k2'),H=2.35;
@@ -106,7 +106,7 @@ export function plan2(){ const k=new Kit('k2'),H=2.35;
   k.exit('z',[-6.2,10.8],2.37,W+.66); k.exit('dark',[21.4,7.75],.67,W+.66); k.exit('up',[-1.4,15.2],1.86,U+2.31,'hi'); k.exit('up',[14.0,14.15],1.92,U,'lo'); k.exit('z',[5.4,18.95],1.91,D);
   k.mass([[-6.8,9.4],[-4.2,9.6],[-4.0,12.8],[-7.4,9.9]],W-.1,D,{side:M.TERRAZZO,st:.12}); k.flight([-3.0,8.6],2.4,1.4,W,4); k.mass([[19.6,6.4],[22.8,5.4],[19.0,10.8],[18.2,9.6]],W-.1,D,{side:M.TERRAZZO,st:.12}); k.flight([17.6,6.6],.55,1.4,W,4);
   replay(k,DRESSED.k2);
-  return k; }
+  return more(k,'k2'); }
 
 // ---- k3: classrooms that have run into one another, each at its own angle and its own height
 export function plan3(){ const k=new Kit('k3'),T=k.m.things=[],X=(p,q,y,plan,o={})=>plan?k.classroom(p,q,y,y+(o.h||2.95),plan,o):k.part(p,q,y,y+(o.h||2.95),[],o);
@@ -128,7 +128,7 @@ export function plan3(){ const k=new Kit('k3'),T=k.m.things=[],X=(p,q,y,plan,o={
   k.plate(4.0,.2,W+2.36,1.7,0); k.plate(8.8,5.9,D+2.3,.4,0); k.plate(12.2,16.0,W+2.36,1.75,2); k.pipes([[5.0,5.0],[12.6,3.2]],D+2.62); k.pipes([[9.0,14.6],[13.8,18.8]],W+2.45); k.pipes([[-10.9,2.2],[-7.4,-1.0],[-4.0,.7]],W+2.05); k.basin(k.edge(lo,11.0,19.9),2.4); k.hydrant(k.edge(lo,14.3,16.6)); k.basin(k.edge(e,18.0,12.0),1.8); k.lamp(12.0,17.2,W+2.7,.9,1); k.lamp(-8.9,.6,W+2.25,.9,0); k.lamp(5.0,16.8,U+2.3,1.4,.8);
   k.exit('z',[-7.7,12.1],2.525,D); k.exit('dark',[17.6,13.2],-.25,D); k.mass([[16.2,12.4],[18.6,11.8],[19.2,14.6],[16.4,14.4]],W-.1,D,{side:M.TERRAZZO,st:.12}); s([15.2,13.5],.0,1.4,W,4); k.exit('up',[.6,13.6],1.83,L,'lo'); k.exit('up',[7.9,24.5],1.85,U,'hi'); k.exit('dark',[11.0,-.5],-.91,D);
   replay(k,DRESSED.k3);
-  return k; }
+  return more(k,'k3'); }
 
 // ---- k4: a yard with the building folded round it. Every side has its storeys at its own height
 export function plan4(){ const k=new Kit('k4'),C=[[0,0],[17,-1.5],[20,10.5],[9,15],[-2,11]],M1=4.53,N1=6.18;
@@ -166,4 +166,4 @@ export function plan4(){ const k=new Kit('k4'),C=[[0,0],[17,-1.5],[20,10.5],[9,1
   for(let i=0;i<11;i++) T.push(['desk',6.4+(i%4)*2.1+.5*Math.sin(i*3),5.0+Math.floor(i/4)*2.3+.4*Math.sin(i*7),i*1.3,{y:B,floor:B,mode:'sunk',v:i*.09}]); for(const [x,z,a] of [[9.6,6.6,.4],[14.4,5.2,2.0],[4.2,6.0,1.0],[11.0,9.8,2.6]]) T.push(['chair',x,z,a,{mode:'float',y:-.17,v:Math.abs(x*.13)%1}]); for(const [x,z,a] of [[8.0,8.6,.2],[13.2,8.9,1.4],[6.0,4.4,.8]]) T.push(['paper',x,z,a,{mode:'float',y:-.003,v:Math.abs(x*.17)%1}]);
   const X=(kind,S,s,d,y,to)=>k.exit(kind,S.at(s,d),S.yaw,y,to); X('z',V,2.6,2.45,L); X('dark',E,8.6,7.35,L); X('z',S1,3.0,7.35,U); X('up',E,1.9,2.45,M1,'hi'); X('up',N,9.4,2.45,U,'lo'); X('dark',N,2.4,2.45,N1);
   replay(k,DRESSED.k4);
-  return k; }
+  return more(k,'k4'); }

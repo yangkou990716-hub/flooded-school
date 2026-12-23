@@ -21,7 +21,7 @@ export function createRenderer(gl,o={}){
     const mk=q=>{ const v=gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER,vbo); attrs(); const e=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,q.ix,gl.STATIC_DRAW); gl.bindVertexArray(null); return {v,parts:q.parts}; };
     A.above=mk(r.above); A.below=mk(r.below); await rest(); A.aboveC=mk(r.aboveC); A.belowC=mk(r.belowC); A.cast=r.cast?mk(r.cast):null;
     A.gv=gl.createVertexArray(); gl.bindVertexArray(A.gv); const gb=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,gb); gl.bufferData(gl.ARRAY_BUFFER,r.gv,gl.STATIC_DRAW); attrs(); gl.bindVertexArray(null); A.ga=r.ga;
-    A.sun=G.shadow(o.shadow||2048); A.mir=G.shadow((o.shadow||2048)/2); A.sunY=D.sunY||[-4.2,5.8]; A.win=[D.sun.x0,D.sun.z0,D.sun.size,0];
+    const sn=Math.min(o.shadow||2048,Math.max(1024,Math.ceil(D.sun.size*(o.shadow||2048)/42/512)*512)); A.sun=G.shadow(sn); A.mir=G.shadow(sn/2); A.sunY=D.sunY||[-4.2,5.8]; A.win=[D.sun.x0,D.sun.z0,D.sun.size,0];
     for(const M of [A.above,A.below,A.aboveC,A.belowC,A.cast]) if(M) for(const p of M.parts) p.sh=[0,1].map(k=>shadowBox(A,p.lo,p.hi,k));
     A.pools=(m.voids||[]).filter(v=>v.lo[1]<-.005&&v.hi[1]>.02).map(v=>v.poly);
     A.env=(D.env||[{p:[1.8,2.85,-3.2],a:[0,-.42,-5.6],b:[3.6,5.45,2.6]}]).map(e=>({...e,t:envTex(64),face:0}));
@@ -84,7 +84,7 @@ export function createRenderer(gl,o={}){
   let capF=null; function face(A,E){ if(!capF){ capF={f:gl.createFramebuffer(),d:gl.createRenderbuffer()}; gl.bindRenderbuffer(gl.RENDERBUFFER,capF.d); gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,64,64); } const i=E.face,[z,u]=lookFaces[i]; world(A,{p:E.p,proj:persp(Math.PI/2,1,.05,900),v:e=>viewDir(e,z,u),capture:1},E.p,{bind(){ gl.bindFramebuffer(gl.FRAMEBUFFER,capF.f); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_CUBE_MAP_POSITIVE_X+i,E.t,0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,capF.d); gl.viewport(0,0,64,64); }}); if(++E.face===6){ gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_CUBE_MAP,E.t); gl.generateMipmap(gl.TEXTURE_CUBE_MAP); } }
   const capture=(A,n)=>{ if(A.D.full||A.captured) return; for(const E of A.env) while(E.face<6){ if(n--<=0) return; face(A,E); } A.captured=true; };
   // the place one stands in comes first, then the others, a little in every frame
-  R.warm=()=>{ if(!R.area.captured&&!R.area.D.full){ capture(R.area,2); return; } for(const k in areas){ const A=areas[k]; if(A===R.area) continue; if(A.dirty){ const n=A.half=(A.half||0)+1,b=(n-1)%4; if(n<9) shadowMap(A,n>4?1:0,A.D.full?null:[(b&1)/2,(b>>1)/2,(b&1)/2+.5,(b>>1)/2+.5]); else { sunOnWater(A); A.half=0; A.dirty=false; A.patches.length=0; } return; } // the sun's maps in quarters if(!A.captured&&!A.D.full){ capture(A,1); return; } } };
+  R.warm=()=>{ if(!R.area.captured&&!R.area.D.full){ capture(R.area,2); return; } for(const k in areas){ const A=areas[k]; if(A===R.area) continue; if(A.dirty){ const n=A.half=(A.half||0)+1,b=(n-1)%4; if(n<9) shadowMap(A,n>4?1:0,A.D.full?null:[(b&1)/2,(b>>1)/2,(b&1)/2+.5,(b>>1)/2+.5]); else { sunOnWater(A); A.half=0; A.dirty=false; A.patches.length=0; } return; } if(!A.captured&&!A.D.full){ capture(A,1); return; } } };
   R.isReady=A=>!A.dirty&&(A.captured||!!A.D.full);
   R.ready=(A,all)=>{ if(A.dirty) shadows(A); if(all) capture(A,999); };
   // cam {p,yaw,pitch,roll,fov}; W,H the largest the picture may be, w,h what it is now; fbo to end in

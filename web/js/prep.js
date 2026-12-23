@@ -1,6 +1,6 @@
 // Gets one area ready to draw: reads its baked light, builds its geometry, sorts it into parts.
 // Runs in a worker so that nobody walking the stairs feels it; the same function runs on the page where workers are refused.
-import {AREAS} from './areas.js';
+import {AREAS,extend} from './areas.js';
 const MAGIC=0x54434552; // "RECT": the bake wrote down where each patch lies in the lightmap
 export const bytes=t=>{ if(Uint8Array.fromBase64) return Uint8Array.fromBase64(t); const s=atob(t),u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; };
 export const dec=v=>{ const e=2**((v>>>27)-24); return [(v&511)*e,(v>>>9&511)*e,(v>>>18&511)*e]; };
@@ -26,8 +26,8 @@ export function prepare(name,buf){
   m.glass.forEach(g=>pane(g,0,99)); const ga=gv.length/sd; m.glass.forEach(g=>pane(g,-99,0));
   const plain=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
   return {name,W,H,lm,pr,prO:[f[0],f[1],f[2],f[3]],prS:[gx,gy,gz],verts:vb,above:parts(b.above),below:parts(b.below),aboveC:parts(b.aboveC),belowC:parts(b.belowC),cast:b.cast.length?parts(b.cast):null,gv:new Float32Array(gv),ga:[ga,gv.length/sd-ga],
-    D:plain({full:Q.full,sun:Q.sun,sunY:Q.sunY,env:Q.env??m.env}),m:{voids:m.voids?.map(slim),blocks:m.blocks?.map(slim),colliders:plain(m.colliders),rails:plain(m.rails),exits:plain(m.exits),things:plain(m.things),more:plain(m.more)}}; }
-export async function load(name){ return prepare(name,bytes((await import('../data/'+name+'.js')).default).buffer); }
+    D:plain({room:/^r\d$/.test(name)?1:0,full:Q.full,sun:Q.sun,sunY:Q.sunY,env:Q.env??m.env}),m:{voids:m.voids?.map(slim),blocks:m.blocks?.map(slim),colliders:plain(m.colliders),rails:plain(m.rails),exits:plain(m.exits),things:plain(m.things),more:plain(m.more)}}; }
+export async function load(name){ await extend(name); return prepare(name,bytes((await import('../data/'+name+'.js')).default).buffer); }
 // a large picture, decoded away from the page and handed over in strips small enough to upload one a frame
 export async function strips(url,rows=400){ const b=await createImageBitmap(await (await fetch(url)).blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),L=[]; for(let y=0;y<b.height;y+=rows) L.push(await createImageBitmap(b,0,y,b.width,Math.min(rows,b.height-y),{premultiplyAlpha:'none',colorSpaceConversion:'none'})); return {w:b.width,h:b.height,rows,strips:L}; }
 if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope) self.onmessage=async e=>{ const {id,name,url}=e.data; try{ if(url){ const r=await strips(url); self.postMessage({id,r},r.strips); return; } const r=await load(name),T=[r.lm,r.pr,r.verts,r.gv,...[r.above,r.below,r.aboveC,r.belowC,r.cast].filter(Boolean).map(p=>p.ix)].map(a=>a.buffer); self.postMessage({id,r},T); }catch(x){ self.postMessage({id,err:String(x?.message||x)}); } };

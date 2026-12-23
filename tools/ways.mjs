@@ -1,8 +1,8 @@
 // node tools/ways.mjs [areas...] : from everywhere one can stand or float, how many ways on are in sight?
 // A way on is an edge in view round which there is more to walk into: a doorway, a corner, a stair, the mouth of a way between. Two edges closer than 25 degrees count as one,
 // and a corner with less than six square metres behind it is not a way. Also: how far the nearest ways between are, on foot, and how many of their mouths are in sight.
-import fs from 'fs'; import {flood} from './nav.mjs'; import {query} from '../web/js/carve.js'; import {PLANS} from '../web/js/areas.js'; const want=process.argv.slice(2); let fail=0,total=0;
-for(const n of want.length?want:Object.keys(PLANS)){ const k=PLANS[n](),x0=k.exits[0],{cells}=flood(k,[[x0.p[0]+.6*Math.cos(x0.yaw),x0.y,x0.p[1]+.6*Math.sin(x0.yaw)]]);
+import fs from 'fs'; import {flood} from './nav.mjs'; import {query} from '../web/js/carve.js'; import {PLANS,extend} from '../web/js/areas.js'; const want=process.argv.slice(2); let fail=0,total=0;
+for(const n of want.length?want:Object.keys(PLANS)){ await extend(n); const k=PLANS[n](),x0=k.exits[0],{cells}=flood(k,[[x0.p[0]+.6*Math.cos(x0.yaw),x0.y,x0.p[1]+.6*Math.sin(x0.yaw)]]);
   const S=query(k.c.v,k.c.blocks.filter(b=>!['rail','railing','glass','prop','step'].includes(b.tag))),W=k.c.v.filter(v=>v.way),inWay=c=>W.some(v=>c.x>v.lo[0]-.05&&c.x<v.hi[0]+.05&&c.z>v.lo[2]-.05&&c.z<v.hi[2]+.05&&v.pl.every(G=>G.n[0]*c.x+G.n[1]*(c.y+.5)+G.n[2]*c.z<=G.d+.05));
   // coarse cells of half a metre
   const M=new Map(),of=new Map(); for(const c of cells){ if(c.y<-1.6) continue; const K=(c.i>>1)+','+(c.j>>1)+','+Math.round(c.y/.5); let a=M.get(K); if(!a){ M.set(K,a={x:0,y:0,z:0,k:0,n:M.size,o:new Set(),way:false}); } a.x+=c.x; a.y+=c.y; a.z+=c.z; a.k++; of.set(c,a); }

@@ -1,4 +1,4 @@
-import {createRenderer} from './render.js'; import {makePlayer} from './player.js'; import {makeInput} from './input.js'; import {START} from './layout.js'; import {makeAudio} from './audio.js'; import {makeWorld} from './world.js';
+import {createRenderer} from './render.js'; import {makePlayer} from './player.js'; import {makeInput} from './input.js'; import {START} from './layout.js'; import {makeAudio} from './audio.js'; import {makeWorld} from './world.js'; import {ORDER} from './areas.js';
 const cv=document.getElementById('view'),veil=document.getElementById('veil'),hint=document.getElementById('hint'),meter=document.getElementById('meter');
 const say=t=>{ veil.textContent=t; veil.hidden=false; veil.style.opacity=1; };
 const phone=matchMedia('(pointer:coarse)').matches;
@@ -22,7 +22,8 @@ async function boot(){
   // the rest of the school arrives while the stairs are being walked, a bite in every frame
   const fail={}; let resting=[]; const rest=()=>new Promise(r=>{ let done=false; const go=()=>{ if(!done){ done=true; r(); } }; resting.push(go); setTimeout(go,400); });
   (async()=>{ try{ const s=await prepare('',new URL('../data/boards.jpg',import.meta.url).href); R.board=await R.setStrips(s,rest); }catch{ try{ R.board=R.setSign(0,0,await again(()=>picture('boards.jpg'))); }catch(e){ console.error(e); } }
-    for(const n of ['k4','k2','r2','k3','r1','r3']) try{ const r=await again(()=>prepare(n)); await rest(); await R.addArea(r,rest); await rest(); if(n[0]==='k') world.fill(n); else { world.furnish(n); world.ready(n); } }catch(e){ console.error(e); fail[n]=String(e.message||e).slice(0,120); } })();
+    const more=new URLSearchParams(location.search).get('with'); for(const n of [...new Set([...(more?[more]:[]),...ORDER])]) try{ // ?with=name tries out a place that is not in the order yet
+      const r=await again(()=>prepare(n)); await rest(); await R.addArea(r,rest); await rest(); if(r.D.room!==1) world.fill(n); else { world.furnish(n); world.ready(n); } }catch(e){ console.error(e); fail[n]=String(e.message||e).slice(0,120); } })();
 
   let hintT=0; const tell=(t,ms)=>{ if(hint.textContent!==t) hint.textContent=t; hint.style.opacity=1; clearTimeout(hintT); hintT=setTimeout(()=>{ hint.style.opacity=0; },ms); };
   let auto=false; const gi=gl.getExtension('WEBGL_debug_renderer_info'),gpu=gi?String(gl.getParameter(gi.UNMASKED_RENDERER_WEBGL)):'';

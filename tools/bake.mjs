@@ -3,9 +3,9 @@
 // and reads that light where it lands. Cleaner than one long round, in a third of the time.
 // file: u32 lmW,lmH,nTubeVerts,gx,gy,gz ; f32 x0,y0,z0,step ; RGB9E5 lightmap ; RGB9E5 tube colours ; RGB9E5 probe grid
 import fs from 'fs'; import {execFileSync as X} from 'child_process'; import path from 'path';
-import {SUN,SUN_RGB,SIGMA,DEEP} from '../web/js/light.js'; import {AREAS} from '../web/js/areas.js'; import {trailer} from './trailer.mjs';
+import {SUN,SUN_RGB,SIGMA,DEEP} from '../web/js/light.js'; import {AREAS,extend} from '../web/js/areas.js'; import {trailer} from './trailer.mjs';
 const IN='/tmp/in-'+(process.argv[2]||'main')+'.bin',OUT='/tmp/out-'+(process.argv[2]||'main')+'.bin';
-const root=path.dirname(new URL(import.meta.url).pathname), name=process.argv[2]||'main', spp=+(process.argv[3]||96), first=+(process.argv[4]||28), A=AREAS[name];
+await extend(process.argv[2]||'main'); const root=path.dirname(new URL(import.meta.url).pathname), name=process.argv[2]||'main', spp=+(process.argv[3]||96), first=+(process.argv[4]||28), A=AREAS[name];
 X('g++',['-O3','-march=native','-ffast-math','-pthread','-o','/tmp/bake-'+name,root+'/bake.cpp'],{stdio:['ignore','inherit','ignore']});
 const g=A.probes, m=A.build(), S=m.bakeSamples(), MP={uv:[],q:[],at:0}, T=m.bakeTris(MP), dims=[0,1,2].map(i=>Math.ceil((g.max[i]-g.min[i])/g.step)+1), P=[];
 for(let k=0;k<dims[2];k++)for(let j=0;j<dims[1];j++)for(let i=0;i<dims[0];i++)P.push(g.min[0]+i*g.step,g.min[1]+j*g.step+1e-3,g.min[2]+k*g.step,0,0,0,0);
