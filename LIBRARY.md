@@ -4,7 +4,7 @@
 
 ## 下一個動作（照這行接著做）
 
-讀完引擎，還沒寫任何幾何。下一步：建 `web/js/library.js`，先只做一條走道（涉水、兩側書架、盡頭高窗），用 `tools/shot.mjs` 截圖。
+寫 `web/js/library.js`：`plan()` 先只蓋東側那條走道（x 10.6～12.5，z 3.2～22，地板 −0.42，兩側書架，北端高窗），書背從 `library-print.js` 的 `PRINT` 取圖。再寫 `live()`（頁面端：貼圖、漂書），然後烤光、截圖。
 
 ## 規矩
 
@@ -14,7 +14,7 @@
 
 ## 已完成
 
-（還沒有）
+- [x] 印刷品：`tools/art/library.py` 畫出 `web/data/library.jpg` 和 `web/js/library-print.js`（書背、借書卡、到期單、書頁、分類牌、封面，書名和人名全是虛構）
 
 ## 怎麼接上
 
