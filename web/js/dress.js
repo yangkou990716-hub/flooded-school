@@ -1,5 +1,5 @@
 // What people leave along the walls of a school. Each thing looks for a stretch of real wall with room in front of it.
-import {MAT as M} from './geom.js'; import {query} from './carve.js'; import {SIGN} from './layout.js'; import {deskMesh,chairMesh} from './rooms.js';
+import {MAT as M} from './geom.js'; import {query} from './carve.js'; import {SIGN} from './layout.js'; import {deskMesh,chairMesh} from './rooms.js'; import {CON} from './kit.js';
 const C={blue:.82,green:.86,yellow:.90,orange:.94,leaf:.98};
 const put=(f,mesh,x,y,z,a,up=0)=>{ const c=Math.cos(a),s=Math.sin(a),R=v=>{ let [p,q,r]=v; if(up) [q,r]=[-q,-r]; return [p*c+r*s,q,-p*s+r*c]; }; for(const q of mesh.quads){ const o=R(q.o); f.quad([o[0]+x,o[1]+y,o[2]+z],R(q.u),R(q.v),q.mat,{tint:q.tint,texel:.12}); } };
 const paper=(w,h,r)=>({w,h:h,y:1.62-h/2,dep:.05,free:.5,flat:1,make:(f)=>{ f.quad([-w/2,0,.006],[w,0,0],[0,h,0],M.DECAL,{uvr:r,texel:.06}); for(const x of [-1,1]) for(const y of [0,1]) f.box([x*w/2-.025,y*h-.012,.004],[x*w/2+.025,y*h+.012,.009],M.PAPER,{skip:'z',texel:.2}); }});
@@ -20,7 +20,10 @@ export const KIND={
   speaker:{w:.5,h:.3,y:2.12,dep:.16,free:.5,flat:1,make:(f)=>{ f.box([-.17,0,0],[.17,.22,.12],M.WOOD,{skip:'z',tint:.3,texel:.06}); f.quad([-.15,.02,.121],[.3,0,0],[0,.18,0],M.DECAL,{uvr:SIGN(6,1600,300,180),texel:.06}); }},
   plug:{w:.16,h:.2,y:1.2,dep:.03,free:.4,flat:1,make:(f)=>{ f.box([-.036,0,0],[.036,.115,.009],M.PAPER,{skip:'z',texel:.1}); for(const y of [.03,.065]) f.box([-.012,y,.009],[.012,y+.022,.014],M.CABINET,{skip:'z',texel:.2}); }},
 };
-// want: {kind:count}. o.seed, o.avoid(x,y,z)
+// put back what was once found: see dressed.js. Quick, and the same in every browser
+export function replay(k,list){ const inMouth=(n,x,y,z)=>k.exits.some(e=>{ const c=Math.cos(e.yaw),s=Math.sin(e.yaw),a=x-e.p[0],b=z-e.p[1],u=a*c+b*s,v=-a*s+b*c; return Math.abs(u)<.6&&Math.abs(v)<CON[e.kind].w/2+(KIND[n]?.w||1.3)/2+.06&&y-e.y>-1&&y-e.y<2.4; }); // what would stand in the mouth of a way on is left out
+  for(const [n,x,y,z,yaw,seed,top] of list){ if(inMouth(n,x,y,z)) continue; if(n==='lamp'){ k.lamp(x,z,y,yaw,seed); continue; } let sd=seed; const r=()=>{ sd=(sd*48271)%2147483647; return sd/2147483647; }; const f=k.fr([x,y,z],yaw); KIND[n].make(f,r,top); (k.spots??=[]).push([n,x,y+KIND[n].h/2,z,-Math.sin(yaw),Math.cos(yaw)]); } return k; }
+// looks for new places: only for a part of the school that has no list yet. want: {kind:count}. o.seed, o.avoid(x,y,z)
 export function dress(k,want,o={}){ let sd=o.seed||77; const r=()=>{ sd=(sd*48271)%2147483647; return sd/2147483647; }; let Q=query(k.c.v,k.c.blocks); const taken=[],report={},ways=k.c.v.filter(v=>v.way),inside=(v,x,z,y)=>v.pl.every(G=>G.n[0]*x+G.n[1]*y+G.n[2]*z<=G.d+.3); // nothing stands in the ways between, which are the same everywhere
  
   for(const q of k.m.quads) if([M.DECAL,M.BOARD].includes(q.mat)||(q.mat===M.FROST)) taken.push([q.o[0]+(q.u[0]+q.v[0])/2,q.o[1]+(q.u[1]+q.v[1])/2,q.o[2]+(q.u[2]+q.v[2])/2,Math.hypot(...q.u)/2+.1,Math.hypot(...q.v)/2+.08]);

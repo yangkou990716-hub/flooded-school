@@ -10,4 +10,4 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:n
 #hint{place-items:end center;padding-bottom:9vh;color:#fff;text-shadow:0 1px 6px #0009;opacity:0;transition:opacity 1.6s;box-sizing:border-box}
 #meter{position:fixed;left:10px;top:10px;margin:0;color:#fff;background:#0008;padding:6px 10px;font:13px/1.5 ui-monospace,monospace;white-space:pre;pointer-events:none}
 </style></head><body><canvas id="view" tabindex="0" aria-label="淹水的學校，第一人稱"></canvas><div id="veil">水正在靜下來</div><div id="hint"></div><pre id="meter" hidden></pre>
-<script type="module" src="js/main.js"></script></body></html>
+<script type="module" src="js/main.js" onerror="document.getElementById('veil').textContent='載入失敗，重新整理再試一次。'"></script></body></html>

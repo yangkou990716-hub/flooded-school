@@ -1,2 +1,0 @@
-// wraps a context so the first GL error names its call
-export function wrap(gl){ const seen=new Set(); for(const k in gl) if(typeof gl[k]==='function'&&k!=='getError'){ const f=gl[k].bind(gl); gl[k]=(...a)=>{ const r=f(...a); const e=gl.getError(); if(e&&!seen.has(k)){ seen.add(k); console.log('GL',e,k,a.slice(0,8).map(x=>typeof x==='object'?'obj':x).join(','),new Error().stack.split('\n')[2].trim()); } return r; }; } return gl; }
