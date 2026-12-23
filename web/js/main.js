@@ -28,17 +28,18 @@ async function boot(){
   let auto=false; const gi=gl.getExtension('WEBGL_debug_renderer_info'),gpu=gi?String(gl.getParameter(gi.UNMASKED_RENDERER_WEBGL)):'';
   const showMeter=()=>{ meter.hidden=!['#fps','#wade'].includes(location.hash); auto=location.hash==='#wade'; if(auto&&world.here==='main'){ P.p=[8.6,-.42,10]; P.v=[0,0,0]; } }; showMeter(); addEventListener('hashchange',showMeter);
 
-  // resolution follows the graphics chip, which slows down as it warms up. Changing it is free, so it moves in small steps
-  const max=phone?1.1e6:1.3e6; let W=0,H=0,q=phone?.8:.82; R.scale=q;
-  const size=()=>{ const d=Math.min(devicePixelRatio||1,phone?2:1.5),w=innerWidth*d,h=innerHeight*d,k=Math.min(1,Math.sqrt(max/(w*h))); W=Math.max(2,Math.round(w*k)); H=Math.max(2,Math.round(h*k)); cv.width=W; cv.height=H; }; size(); addEventListener('resize',size);
-  let ema=22,hold=0; const adapt=raw=>{ if(raw>200) return; ema+=(Math.min(raw,70)-ema)*.05; hold+=raw; if(hold<450) return; const was=q; if(ema>24) q=Math.max(.5,q*(ema>32?.93:.97)); else if(ema<19&&hold>1500) q=Math.min(1,q*1.02); if(q!==was){ R.scale=q; hold=0; } };
+  // resolution follows the graphics chip, which slows down as it warms up. The canvas itself changes size and the browser stretches it
+  const max=phone?1.1e6:1.3e6; let W=0,H=0,w=0,h=0,q=phone?.8:.8;
+  const size=()=>{ const d=Math.min(devicePixelRatio||1,phone?2:1.5),x=innerWidth*d,y=innerHeight*d,k=Math.min(1,Math.sqrt(max/(x*y))); W=Math.max(16,Math.round(x*k)); H=Math.max(16,Math.round(y*k)); fit(); };
+  const fit=()=>{ R.scale=q; w=Math.max(16,Math.round(W*q)); h=Math.max(16,Math.round(H*q)); if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; } }; size(); addEventListener('resize',size);
+  let ema=22,hold=0; const adapt=raw=>{ if(raw>200) return; ema+=(Math.min(raw,70)-ema)*.05; hold+=raw; if(hold<900) return; const was=q; if(ema>24) q=Math.max(.5,q*(ema>30?.88:.94)); else if(ema<19&&hold>5000) q=Math.min(1,q*1.06); if(Math.abs(q-was)>.005){ fit(); hold=0; } };
 
   // #wade walks the same loop by itself, so the frame rate can be read while wading
   const path=[[7,9.8],[12.2,9.8],[12.2,10.3],[8.8,10.7],[7.1,10.3]]; let leg=0;
   const wade=dt=>{ const [x,z]=path[leg%path.length],dx=x-P.p[0],dz=z-P.p[2]; if(Math.hypot(dx,dz)<.35) leg++; const w=Math.atan2(-dx,-dz); let d=(w-P.yaw)%6.2832; if(d>Math.PI) d-=6.2832; if(d<-Math.PI) d+=6.2832; I.lx=-d*Math.min(1,dt*3); I.ly=(P.pitch+.35)*Math.min(1,dt*2); I.z=Math.abs(d)<.8?1:0; };
   const tail=(L,k)=>{ const s=[...L].sort((a,b)=>a-b); return s.length?s[Math.min(s.length-1,Math.floor(s.length*k))]:0; }, mean=L=>L.reduce((a,b)=>a+b,0)/Math.max(1,L.length);
   let log=[],shown=0,minute=[],minutes=[],t60=0; const measure=(t,raw)=>{ log.push(raw); if(log.length>150) log.shift(); minute.push(raw); t60+=raw; if(t60>=60000){ minutes.push([1000/mean(minute),tail(minute,.95),tail(minute,.99)]); window.__fs.minutes=minutes; minute=[]; t60=0; }
-    if(t-shown>400){ shown=t; const m=mean(log); meter.textContent=`${(1000/m).toFixed(1)} fps  平均 ${m.toFixed(1)} ms  最慢5% ${tail(log,.95).toFixed(1)} ms\n解析度 ${Math.round(W*q)}×${Math.round(H*q)}  三角形 ${(R.stats.tris/1000|0)}k  水深 ${P.imm.toFixed(2)} m\n${gpu}`+minutes.slice(-6).map((v,i)=>`\n第 ${Math.max(0,minutes.length-6)+i+1} 分鐘  ${v[0].toFixed(1)} fps  最慢5% ${v[1].toFixed(1)}  最慢1% ${v[2].toFixed(1)} ms`).join(''); } };
+    if(t-shown>400){ shown=t; const m=mean(log); meter.textContent=`${(1000/m).toFixed(1)} fps  平均 ${m.toFixed(1)} ms  最慢5% ${tail(log,.95).toFixed(1)} ms\n解析度 ${w}×${h}  三角形 ${(R.stats.tris/1000|0)}k  水深 ${P.imm.toFixed(2)} m\n${gpu}`+minutes.slice(-6).map((v,i)=>`\n第 ${Math.max(0,minutes.length-6)+i+1} 分鐘  ${v[0].toFixed(1)} fps  最慢5% ${v[1].toFixed(1)}  最慢1% ${v[2].toFixed(1)} ms`).join(''); } };
 
   let t0=performance.now(),exp=1;
   const loop=t=>{ requestAnimationFrame(loop); const raw=t-t0; t0=t; const dt=Math.min(.05,raw/1000); if(document.hidden) return;
@@ -46,7 +47,7 @@ async function boot(){
     world.update(dt,P); P.events.push(...world.events.splice(0)); for(const e of P.events){ if(e.t==='step') world.step(P,e); S.event(e,P); }
     S.room=world.here==='r3'?'hall':world.here[0]==='r'?'class':world.size(P); S.update(dt,P);
     const want=R.meter(R.area,P.cam,P.under); exp+=(want-exp)*Math.min(1,dt*1.2); R.exposure=exp;
-    R.frame({see:world.see(),sheets:world.sheets(),lens:world.lens(P),p:P.cam,yaw:P.yaw,pitch:P.pitch,roll:P.roll,fov:innerWidth<innerHeight?1.35:1.13},W,H,dt);
+    R.frame({see:world.see(),sheets:world.sheets(),lens:world.lens(P),p:P.cam,yaw:P.yaw,pitch:P.pitch,roll:P.roll,fov:innerWidth<innerHeight?1.35:1.13},W,H,dt,null,w,h);
     const next=resting.shift(); if(next) next(); else R.warm(); // one bite of loading, or one small piece of getting ready, never both
     adapt(raw); if(!meter.hidden) measure(t,raw); };
   R.ready(R.area,true);
