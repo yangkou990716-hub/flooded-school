@@ -101,7 +101,7 @@ def photo(W,H):
     d.rectangle((0,0,w,h*.60),fill=(206,200,182)); d.rectangle((0,h*.40,w,h*.60),fill=(150,170,158)) # the wall of the school
     for k in range(5): x=w*(.03+k*.2); d.rectangle((x,h*.06,x+w*.145,h*.33),fill=(92,104,108)); d.rectangle((x,h*.06,x+w*.145,h*.33),outline=(220,218,206),width=9); d.line([(x+w*.072,h*.06),(x+w*.072,h*.33)],fill=(214,212,200),width=9)
     d.rectangle((0,h*.60,w,h),fill=(186,176,154))
-    hair=[(38,34,34),(46,40,38),(32,30,32)]; skin=[(214,176,146),(206,166,136),(222,186,158)]
+    hair=[(66,60,58),(78,70,66),(58,54,54)]; skin=[(214,176,146),(206,166,136),(222,186,158)]
     def kid(x,y,s,girl,sit,grown=False):
         sk=r.choice(skin); hr=r.choice(hair); b=s*(1.0 if not grown else 1.12); sh=(232,230,220) if not grown else (120,130,142)
         lean=r.uniform(-.04,.04)*s
@@ -112,7 +112,7 @@ def photo(W,H):
         X=x+lean
         if girl: d.ellipse((X-.50*b,y-.52*b,X+.50*b,y+.50*b),fill=hr); d.rectangle((X-.50*b,y,X+.50*b,y+.36*b),fill=hr)
         d.ellipse((X-.40*b,y-.42*b,X+.40*b,y+.46*b),fill=sk); d.pieslice((X-.45*b,y-.55*b,X+.45*b,y+.38*b),180,360,fill=hr); d.rectangle((X-.36*b,y-.12*b,X+.36*b,y-.03*b),fill=hr) if girl else None
-        for q in (-.17,.17): d.ellipse((X+q*b-.12*b,y+.0*b,X+q*b+.12*b,y+.12*b),fill=tuple(int(c*.72) for c in sk))
+        for q in (-.17,.17): d.ellipse((X+q*b-.12*b,y+.0*b,X+q*b+.12*b,y+.12*b),fill=tuple(int(c*.84) for c in sk))
         d.ellipse((X-.07*b,y+.10*b,X+.07*b,y+.22*b),fill=tuple(int(c*.90) for c in sk)); d.ellipse((X-.12*b,y+.27*b,X+.12*b,y+.33*b),fill=tuple(int(c*.80) for c in sk))
     s=h*.074
     rows=[(11,.285,.80,None),(11,.395,.83,6),(9,.520,.68,None)]
@@ -123,8 +123,8 @@ def photo(W,H):
             if ri==2: d.rectangle((x-.5*s,h*y+1.5*s,x+.5*s,h*y+2.6*s),fill=(132,92,58))
             kid(x+r.uniform(-.05,.05)*s,h*y+r.uniform(-.13,.10)*s*(0 if ri==2 else 1),s*r.uniform(.94,1.03),(k*7+ri*3)%5 in(1,3),ri==2,ri==2 and k==4)
     a=A(im); bg=np.zeros((h,w),'f4'); g0=a.mean(2); hi=blur(g0,S*5); rel=np.clip((np.roll(hi,int(S*3.5),1)-hi)*1.6+(np.roll(hi,int(S*3),0)-hi)*1.0,-.30,.30); a*=(1+rel)[...,None]; a*=(.88+.20*field(w,h,int(S*40),71))[...,None]; a=np.clip((a-.5)*1.12+.47,0,1) # light from the left; no two shirts equally bright
-    X_,Y_=np.meshgrid(np.linspace(-1,1,w),np.linspace(-1,1,h)); rr=X_**2+Y_**2; a=blur(a,S*1.25)*(1-np.clip(rr*.6-.25,0,1))[...,None]+blur(a,S*3.2)*np.clip(rr*.6-.25,0,1)[...,None]; a=np.maximum(a,blur(np.clip(a-.62,0,1),S*7)*.7+a*.98)
-    lum=a.mean(2,keepdims=True); a=lum+(a-lum)*.62; a=a*np.array([1.0,.965,.86])*.80+np.array([.17,.155,.135]) # faded towards yellow
+    X_,Y_=np.meshgrid(np.linspace(-1,1,w),np.linspace(-1,1,h)); rr=X_**2+Y_**2; a=blur(a,S*1.9)*(1-np.clip(rr*.6-.25,0,1))[...,None]+blur(a,S*3.2)*np.clip(rr*.6-.25,0,1)[...,None]; a=np.maximum(a,blur(np.clip(a-.62,0,1),S*7)*.7+a*.98)
+    lum=a.mean(2,keepdims=True); a=lum+(a-lum)*.62; a=a*np.array([1.0,.965,.86])*.62+np.array([.30,.28,.235]) # faded towards yellow
     a=blur(a,1); g=rng.normal(0,.030,(h//2,w//2)).astype('f4'); a+=cv2.resize(g,(w,h))[...,None]; light=np.exp(-(((np.linspace(0,1,w)[None]-.80)/.34)**2+((np.linspace(0,1,h)[:,None]-.10)/.55)**2)); a=a*(1-.34*light[...,None])+.34*light[...,None]*np.array([.95,.91,.80])
     st=(X_*.55+Y_*.62)+.34*field(w,h,int(h*.3),77)+.05*field(w,h,int(h*.05),78); e=st-.93; a*=1-.13*np.clip(e*18,0,1)[...,None]*np.array([.7,.9,1.2]); a*=1-.24*np.exp(-(e/.010)**2)[...,None]*np.array([.7,.9,1.2]) # damp has come in at the edge
     return I(a).resize((W,H),Image.LANCZOS)

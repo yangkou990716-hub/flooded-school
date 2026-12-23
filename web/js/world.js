@@ -81,7 +81,7 @@ export function makeWorld(R){
   owner.main=node; node.v=0; node.times=1; node.dim=.75; R.setDim?.(A.main,.75); node.still=false; H.nd=node; H.n='main'; H.seen=new Map(); H.quiet=0;
   W.see=()=>{ if(W.here!=='main'&&HOST(W.here)===W.here) return [{A:A[W.here]}]; const rect=(n)=>W.doors.filter(d=>d.room===n&&d.a>.02).map(d=>[d.x0,d.x1,F3,F3+DOOR.h,-.21]); const o=[{A:A[W.here]}]; if(W.here==='main'){ for(const r of ROOMS) if(A[r.id]&&W.open(r.id)) o.push({A:A[r.id],through:rect(r.id)}); } else if(W.open(W.here)) o.push({A:A.main,through:rect(W.here)}); else o.push({A:A.main,through:rect0(W.here)}); return o; };
   const rect0=n=>W.doors.filter(d=>d.room===n).map(d=>[d.x0,d.x1,F3,F3+DOOR.h,-.21]);
-  W.free=(b,x=b.x,z=b.z)=>{ if(b.area!==HOST(W.here)||!W.q) return true; const y=Math.max(b.y,-.3)+.06,r=b.K.r*.9; return W.q.in(x+r,y,z)&&W.q.in(x-r,y,z)&&W.q.in(x,y,z+r)&&W.q.in(x,y,z-r); };
+  W.free=(b,x=b.x,z=b.z)=>{ if(b.area!==HOST(W.here)||!W.q) return true; const y=Math.max(b.y,-.3)+.06,r=b.K.r*.9; return W.q.in(x+r,y,z)&&W.q.in(x-r,y,z)&&W.q.in(x,y,z+r)&&W.q.in(x,y,z-r)&&(b.type!=='chair'||b.mode!=='float'||W.q.in(x,.42+(b.lv||0),z)); /* what stands out of the water does not go under a floor */ };
   W.init=()=>{ doorsToGpu(); refresh(); obstacles(); if(!node.begun&&A.main){ node.begun=1; odd.arrive('main',node,null,false); } };
   return W;
 }
