@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>淹水的學校・圖書館</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+html,body{margin:0;height:100%;background:#cfd6cf;overflow:hidden;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:default}
+#veil,#cover,#hint{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;font:16px/1.8 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+#veil,#cover{background:#cfd6cf;color:#39463f;transition:opacity 1.5s;padding:24px;text-align:center}#veil[hidden],#meter[hidden]{display:none}
+#hint{place-items:end center;padding-bottom:9vh;color:#fff;text-shadow:0 1px 6px #0009;opacity:0;transition:opacity 1.6s;box-sizing:border-box}
+#meter{position:fixed;left:10px;top:10px;margin:0;color:#fff;background:#0008;padding:6px 10px;font:13px/1.5 ui-monospace,monospace;white-space:pre;pointer-events:none}
+</style></head><body><canvas id="view" tabindex="0" aria-label="淹水的學校，第一人稱"></canvas><div id="veil">水正在靜下來</div><div id="cover">正在打開圖書館</div><div id="hint"></div><pre id="meter" hidden></pre>
+<script type="module">
+// For trying out the library before it is merged: the game as it is, with the one line that LIBRARY.md asks for put in from outside, and a start inside the library.
+const get=URLSearchParams.prototype.get; URLSearchParams.prototype.get=function(k){ return get.call(this,k)??(k==='with'?'library':null); };
+const cover=document.getElementById('cover'); let fs=null;
+Object.defineProperty(window,'__fs',{configurable:true,get:()=>fs,set:x=>{ fs=x; const add=x.R.addArea; x.R.addArea=async(r,rest)=>{ if(r.m.more?.live) await (await import('./js/'+r.m.more.live+'.js')).live(x,r,rest); return add(r,rest); }; }});
+await import('./js/main.js');
+const at=()=>{ const m=/at=([-\d.,]+)/.exec(location.hash); return m?m[1].split(',').map(Number):[11.5,-.42,17,0,.05]; };
+const wait=setInterval(()=>{ const A=fs?.R.areas.library; if(!A||!fs.world.bodies.list.some(b=>b.area==='library')&&A.m.things?.length) return; clearInterval(wait); const [x,y,z,yaw=0,pitch=0]=at(); setTimeout(()=>{ if(!window.__still) fs.R.ready(A,true); fs.world.put('library',fs.P,[x,y,z]); fs.P.yaw=yaw; fs.P.pitch=pitch; cover.style.opacity=0; setTimeout(()=>cover.remove(),1600); window.__library=true; },50); },100);
+</script></body></html>

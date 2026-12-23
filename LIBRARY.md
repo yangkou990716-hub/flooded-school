@@ -4,7 +4,7 @@
 
 ## 下一個動作（照這行接著做）
 
-寫 `web/js/library.js`：`plan()` 先只蓋東側那條走道（x 10.6～12.5，z 3.2～22，地板 −0.42，兩側書架，北端高窗），書背從 `library-print.js` 的 `PRINT` 取圖。再寫 `live()`（頁面端：貼圖、漂書），然後烤光、截圖。
+第一條走道已經蓋出來、試烤過（`node tools/bake.mjs library 24 10`），畫面能看。下一步：挑出這條走道最醜的一點，修掉，再從同一個鏡頭比較（鏡頭：`11.45,1.14,16.2` 朝北；`11.5,1.14,9.6` 朝東北）。目前最刺眼的是斜射陽光在柱子上的鋸齒邊。
 
 ## 規矩
 
@@ -15,6 +15,11 @@
 ## 已完成
 
 - [x] 印刷品：`tools/art/library.py` 畫出 `web/data/library.jpg` 和 `web/js/library-print.js`（書背、借書卡、到期單、書頁、分類牌、封面，書名和人名全是虛構）
+
+- [x] `web/js/library.js`：`plan()`（目前只有大廳外殼和東側走道）、`live()`（頁面端：貼上印刷品、漂書）
+- [x] `web/library.html`：測試頁，等於原本的遊戲加上「怎麼接上」那一行，開場直接站在圖書館裡
+
+試烤的光 `web/data/library.js` 沒有放進 repo，自己跑：`node tools/unpack.mjs && node tools/bake.mjs library 24 10 && node tools/pack.mjs library`（約一分鐘）。
 
 ## 怎麼接上
 
