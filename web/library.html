@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>淹水的學校・圖書館（測試）</title>
+<meta name="claude:search" content="Test build of one new place in a first person walk through a flooded Taiwanese school: the library. Tall shelves whose lower boards are under clear water, a mezzanine, reading tables on the drowned floor, one lamp still on. Real time 3D, mouse, keyboard and touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+html,body{margin:0;height:100%;background:#cfd6cf;overflow:hidden;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:default}
+#veil,#cover,#hint{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;font:16px/1.8 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+#veil,#cover{background:#cfd6cf;color:#39463f;transition:opacity 1.5s;padding:24px;text-align:center}#veil[hidden],#meter[hidden]{display:none}
+#hint{place-items:end center;padding-bottom:9vh;color:#fff;text-shadow:0 1px 6px #0009;opacity:0;transition:opacity 1.6s;box-sizing:border-box}
+#meter{position:fixed;left:10px;top:10px;margin:0;color:#fff;background:#0008;padding:6px 10px;font:13px/1.5 ui-monospace,monospace;white-space:pre;pointer-events:none}
+</style></head><body><canvas id="view" tabindex="0" aria-label="淹水的學校，第一人稱"></canvas><div id="veil">水正在靜下來</div><div id="cover">正在打開圖書館</div><div id="hint"></div><pre id="meter" hidden></pre>
+<script type="module">
+// For trying out the library before it is merged: the game as it is, with the one line that LIBRARY.md asks for put in from outside, and a start inside the library.
+const get=URLSearchParams.prototype.get; URLSearchParams.prototype.get=function(k){ return get.call(this,k)??(k==='with'?'library':null); };
+const cover=document.getElementById('cover'); let fs=null;
+Object.defineProperty(window,'__fs',{configurable:true,get:()=>fs,set:x=>{ fs=x; const R=x.R,add=R.addArea,mine=async(r,rest)=>{ R.addArea=add; if(r.m.more?.live) await (await import('./js/'+r.m.more.live+'.js')).live(x,r,rest); const A=await R.addArea(r,rest); R.addArea=mine; return A; }; R.addArea=mine; }});
+await import('./js/main.js');
+// where to start: a name after the # . #fps shows the frame rate. Keys 1 to 8 go to the same places, 0 turns the frame rate on and off
+const SPOT={aisle:[11.5,-.42,17.2,.02,.03],desk:[12.1,.24,2.5,1.02,-.10],nave:[5.2,-.42,12.7,-.30,.08],lamp:[4.6,-3.6,14.3,2.84,-.12],deep:[6.6,-3.6,11.4,.35,.02],stairs:[4.6,2.88,20.7,-.02,-.08],gallery:[6.4,2.88,24.3,.0,-.04],last:[5.6,-.42,22.9,2.72,-.04]};
+const at=()=>{ const m=/at=([-\d.,]+)/.exec(location.hash); return m?m[1].split(',').map(Number):SPOT[location.hash.slice(1)]||SPOT.aisle; };
+const go=([x,y,z,yaw=0,pitch=0])=>{ fs.world.put('library',fs.P,[x,y,z]); fs.P.swim=y<-1?1:0; fs.P.yaw=yaw; fs.P.pitch=pitch; };
+const wait=setInterval(()=>{ const A=fs?.R.areas.library; if(!A||!fs.world.bodies.list.some(b=>b.area==='library')&&A.m.things?.length) return; clearInterval(wait); setTimeout(()=>{ if(!window.__still) fs.R.ready(A,true); go(at()); addEventListener('hashchange',()=>{ if(SPOT[location.hash.slice(1)]) go(at()); }); addEventListener('keydown',e=>{ const n='12345678'.indexOf(e.key); if(n>=0) go(Object.values(SPOT)[n]); if(e.key==='0') location.hash=location.hash==='#fps'?'#':'#fps'; }); cover.style.opacity=0; setTimeout(()=>cover.remove(),1600); window.__library=true; },50); },100);
+</script></body></html>
