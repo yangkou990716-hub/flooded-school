@@ -163,7 +163,15 @@ const CLOUDS=`vec3 painted(vec3 d){vec3 c=skyCol(d);if(d.y>.004){vec2 p=d.xz/(d.
  return c;}`;
 // across: all round the compass; up: the square root of the height, so that the hills keep their edge
 export const SKYMAP=HEAD+CLOUDS+`in vec2 vUv;out vec4 o;void main(){float y=vUv.y*vUv.y,a=(vUv.x-.5)*2.*PI,r=sqrt(max(0.,1.-y*y));o=vec4(painted(vec3(sin(a)*r,y,cos(a)*r)),1.);}`;
-export const SKYFS=HEAD+`in vec2 vUv;out vec4 o;uniform mat4 uIVP;uniform vec3 uEye;uniform int uMode;uniform float uAmb;uniform sampler2D uSky;
+export const CURVS=HEAD+WARP+`layout(location=0)in vec3 aP;void main(){gl_Position=place(aP);}`;
+export const SKYFS=HEAD+`
+#ifdef CURTAIN
+uniform vec2 uVp;
+#define vUv (gl_FragCoord.xy/uVp)
+#else
+in vec2 vUv;
+#endif
+out vec4 o;uniform mat4 uIVP;uniform vec3 uEye;uniform int uMode;uniform float uAmb;uniform sampler2D uSky;
 vec3 cloudy(vec3 d){vec3 c=textureLod(uSky,vec2(atan(d.x,d.z)/(2.*PI)+.5,sqrt(max(d.y,0.))),0.).rgb;float a=dot(d,SUN);c+=vec3(1.,.86,.62)*900.*smoothstep(.99996,.99999,a);return c;}
 vec3 openAir(vec3 r){if(r.y>=0.)return cloudy(r);float F=fres(-r.y,1.,1.33);return mix(deepCol(-1.)*1.8,cloudy(vec3(r.x,-r.y,r.z)),F);}
 void main(){vec4 a=uIVP*vec4(vUv*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uEye);
@@ -171,6 +179,9 @@ void main(){vec4 a=uIVP*vec4(vUv*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uEye);
  if(uMode==5){vec3 r=refract(d,vec3(0,0,1),.7519);float s=(ZD-ZWIN)/max(-r.z,.05);vec3 t=exp(-SIG*s);vec3 r2=vec3(d.x,d.y,-abs(d.z));o=vec4(openAir(r2)*t*.92+vec3(.05,.16,.19)*(1.-exp(-.05*s)),s);return;}
  if(uMode==3){vec3 r=vec3(d.xy*1.33,0.);float q=dot(r,r);if(q>=1.||d.z<=0.){o=vec4(0.,0.,0.,400.);return;}r.z=sqrt(1.-q);o=vec4(openAir(r),400.);return;}
  if(uMode==2)d.y=-d.y;
+#ifdef CURTAIN
+ if(uMode==0){o=vec4(openAir(d),400.);return;} // the water outside, to the hills
+#endif
  if(uMode==0&&uEye.y>0.){o=vec4(cloudy(vec3(d.x,max(d.y,.0),d.z)),400.);return;}
  if(uMode==1&&uEye.y<0.){float s=1.33;vec3 r=vec3(d.x*s,0.,d.z*s);float q=dot(r,r);if(d.y<=0.||q>=1.){o=vec4(0.,0.,0.,400.);return;}r.y=sqrt(1.-q);o=vec4(cloudy(r),400.);return;}
  if(uMode==2&&uEye.y>0.){o=vec4(cloudy(vec3(d.x,max(d.y,.002),d.z)),400.);return;}
