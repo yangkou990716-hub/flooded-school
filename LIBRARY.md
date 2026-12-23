@@ -4,7 +4,7 @@
 
 ## 下一個動作（照這行接著做）
 
-正式烤光那一版（`f554b11`）五項檢查都過了。現在在修近看不夠好的東西：地球儀、櫃台旁的植物（改成爬藤）、目錄櫃和卡片盒裡全黑的卡片、書車上的書沒有背面、桌燈旁的椅子。改完後：`node tools/library-bake.mjs 96 32`（約 20 分鐘）→ lint / fit / reach / ways / walk → 放到另一個私人 artifact → 問使用者能不能在筆電上量幀數。
+爬藤、姑婆芋、真的地圖做的地球儀、卡片盒、書車、固定的椅子都做好了，幾何過了 lint / fit / reach / ways。**現在的 `web/js/library.js` 和 `web/data/library.js` 的光不一致，正在重烤**：`node tools/library-bake.mjs 96 32`（約 20 分鐘，要先 `node tools/unpack.mjs`）→ 重跑五項檢查 → commit → 放到另一個私人 artifact → 問使用者能不能在筆電上量幀數。
 
 如果幾何改到一半被切斷：`git checkout f554b11 -- web/js/library.js web/data/library.js web/data/library.jpg web/js/library-print.js` 就回到上一個完整、可以直接用的版本。
 
