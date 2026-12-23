@@ -121,7 +121,7 @@ export function plan(){ const k=new Kit('名字');
 
 ## 第三輪（完成，2026-12-23）
 
-**下一個確切動作：** 使用者決定要不要合併 `library`（圖書館）和 `stairwell`（樓梯間）。合併時只需要把名字加進 `web/js/areas.js` 的 `ORDER`；第三輪的水位、變化、刮痕和水線會自動套用到新地方。
+**下一個確切動作（進行中）：** 重烤 r1（三年二班）清掉暗斑：`node tools/bake.mjs r1 128 48 && node tools/pack.mjs r1`，和舊的同鏡頭比過就發佈 `data/r1.js`、合併到 `main`。線上版目前是完整的第三輪，沒有動到一半。
 
 已發佈到線上（版本 `1798029888-3b6f`，內容等於 commit `1e146ba` 的 `web/`）並合併到 `main`。第三輪之前的線上版等於標籤 `v2`，另有私人 artifact「淹水的學校（v2 備份 2026-12-23）」。
 
