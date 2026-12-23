@@ -1,4 +1,4 @@
-import {createRenderer} from './render.js'; import {makePlayer} from './player.js'; import {makeInput} from './input.js'; import {START} from './layout.js'; import {makeAudio} from './audio.js'; import {makeWorld} from './world.js'; import {ORDER} from './areas.js';
+import {createRenderer} from './render.js'; import {makePlayer} from './player.js'; import {makeInput} from './input.js'; import {START} from './layout.js'; import {makeAudio} from './audio.js'; import {makeWorld} from './world.js'; import {ORDER} from './areas.js'; import {stairwell} from './stairwell-run.js'; import {deepen} from './stairwell-sound.js';
 const cv=document.getElementById('view'),veil=document.getElementById('veil'),hint=document.getElementById('hint'),meter=document.getElementById('meter');
 const say=t=>{ veil.textContent=t; veil.hidden=false; veil.style.opacity=1; };
 const phone=matchMedia('(pointer:coarse)').matches;
@@ -18,13 +18,13 @@ async function boot(){
   const [first,sign]=await Promise.all([prepare('main'),picture('signs.jpg')]); await R.addArea(first); R.sign=R.setSign(0,0,sign);
   const later=async()=>{ try{ R.mark=await R.setStrips(await prepare('',new URL('../data/marks.jpg',import.meta.url).href),rest); }catch{ try{ R.mark=R.setSign(0,0,await again(()=>picture('marks.jpg'))); }catch(e){ console.error(e); } } };
   const world=makeWorld(R); world.init(); world.fill('main');
-  const P=makePlayer(world,START),I=makeInput(cv),S=makeAudio(); I.any=()=>S.start(); window.__fs={R,P,I,S,world};
+  const P=makePlayer(world,START),I=makeInput(cv),S=makeAudio(),deep=deepen(S); let well=null; I.any=()=>S.start(); window.__fs={R,P,I,S,world};
 
   // the rest of the school arrives while the stairs are being walked, a bite in every frame
   const fail={}; let resting=[]; const rest=()=>new Promise(r=>{ let done=false; const go=()=>{ if(!done){ done=true; r(); } }; resting.push(go); setTimeout(go,400); });
   (async()=>{ try{ const s=await prepare('',new URL('../data/boards.jpg',import.meta.url).href); R.board=await R.setStrips(s,rest); }catch{ try{ R.board=R.setSign(0,0,await again(()=>picture('boards.jpg'))); }catch(e){ console.error(e); } }
     await later(); const more=new URLSearchParams(location.search).get('with'); for(const n of [...new Set([...(more?[more]:[]),...ORDER])]) try{ // ?with=name tries out a place that is not in the order yet
-      const r=await again(()=>prepare(n)); await rest(); await R.addArea(r,rest); await rest(); if(r.D.room!==1) world.fill(n); else { world.furnish(n); world.ready(n); } }catch(e){ console.error(e); fail[n]=String(e.message||e).slice(0,120); } })();
+      const r=await again(()=>prepare(n)); await rest(); await R.addArea(r,rest); await rest(); if(r.D.room!==1){ world.fill(n); if(n==='stairwell') well=stairwell(R,world,P); } else { world.furnish(n); world.ready(n); } }catch(e){ console.error(e); fail[n]=String(e.message||e).slice(0,120); } })();
 
   let hintT=0; const tell=(t,ms)=>{ if(hint.textContent!==t) hint.textContent=t; hint.style.opacity=1; clearTimeout(hintT); hintT=setTimeout(()=>{ hint.style.opacity=0; },ms); };
   let auto=false; const gi=gl.getExtension('WEBGL_debug_renderer_info'),gpu=gi?String(gl.getParameter(gi.UNMASKED_RENDERER_WEBGL)):'';
@@ -49,11 +49,11 @@ async function boot(){
 
   let t0=performance.now(),beat=0;
   const loop=t=>{ requestAnimationFrame(loop); const raw=t-t0; t0=t; const dt=Math.min(.05,raw/1000); if(document.hidden) return;
-    I.poll(); if(auto) wade(dt); P.update(dt,I); if(I.used) world.use(P); world.bump(P,I.z); if(world.waiting) tell(fail[world.waiting]?'這扇門後面載入失敗：'+fail[world.waiting]:'這扇門後面還在載入',1800); I.done();
+    I.poll(); if(auto) wade(dt); P.update(dt,I); well?.tick(P,dt); if(I.used) world.use(P); world.bump(P,I.z); if(world.waiting) tell(fail[world.waiting]?'這扇門後面載入失敗：'+fail[world.waiting]:'這扇門後面還在載入',1800); I.done();
     world.update(dt,P); P.events.push(...world.events.splice(0)); for(const e of P.events){ if(e.t==='step') world.step(P,e); S.event(e,P); }
-    S.room=world.here==='r3'?'hall':world.here[0]==='r'?'class':world.size(P); S.update(dt,P);
+    S.room=world.here==='r3'?'hall':world.here[0]==='r'?'class':world.size(P); S.update(dt,P); deep.update(dt,P,world.here==='stairwell'?Math.max(0,-P.cam[1]):null);
     look(dt);
-    R.frame({see:world.see(),sheets:world.sheets(),lens:world.lens(P),p:P.cam,yaw:P.yaw,pitch:P.pitch,roll:P.roll,fov:innerWidth<innerHeight?1.35:1.13},W,H,dt,null,w,h);
+    const fov=innerWidth<innerHeight?1.35:1.13; R.frame({see:well&&world.here==='stairwell'?well.see(P.cam,P.pitch,fov):world.see(),sheets:world.sheets(),lens:world.lens(P),p:P.cam,yaw:P.yaw,pitch:P.pitch,roll:P.roll,fov},W,H,dt,null,w,h);
     const next=resting.shift(); if(next) next(); else if((beat=(beat+1)%3)===0) R.warm(); // one bite of loading, or one small piece of getting ready, never both
     adapt(raw); if(!meter.hidden) measure(t,raw); };
   R.ready(R.area,true);

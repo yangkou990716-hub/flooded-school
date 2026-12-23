@@ -13,6 +13,6 @@ export const AREAS={
 // the plans themselves, for the offline tools
 export const PLANS={main:plan1,k2:plan2,k3:plan3,k4:plan4,s1:small1,s2:small2,s3:small3,s4:small4,s5:small5,s6:small6};
 // the order in which they are fetched after main; a slope down (ramp/lo) should not arrive before a slope up (ramp/hi), nor a stair before its other half. A place that lives in a file of its own is added here by name, once: web/js/<name>.js
-export const ORDER=['s4','s2','s1','k4','s5','k2','s3','r2','k3','s6','r1','r3'];
+export const ORDER=['s4','s2','s1','k4','s5','k2','s3','r2','k3','s6','r1','r3','stairwell'];
 // a place in a file of its own exports plan(), which returns its Kit; step, optional, is how far apart its light probes are
 export async function extend(name){ if(AREAS[name]||!/^[a-z][a-z0-9_-]*$/.test(name)) return; const m=await import('./'+name+'.js'); PLANS[name]=m.plan; AREAS[name]=place(m.plan,m.step||.9); }
