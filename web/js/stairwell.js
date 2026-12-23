@@ -45,6 +45,8 @@ export function plan(){ const k=new Kit(NAME),T=k.m.things=[];
   for(let i=0;i<=LAST;i++){ const y=F(i),K=KINDS[kind(i)],s=S[K.s]; if(i<LAST){
       if(i) k.mass([[0,z1],[X1,z1],[X1,Z1+.0],[0,Z1]],y-.2,y); else k.mass([[0,z1],[X1,z1],[X1,Z1],[0,Z1]],y-.2,y);
       k.mass([[0,0],[X1,0],[X1,z0],[0,z0]],y-HALF-.2,y-HALF); k.flight([x0/2,z1],-PI/2,x0,y,-10,{tongue:0}); k.flight([X1-x0/2,z0],PI/2,x0,y-HALF,-10,{tongue:0});
+      // the last step of a flight is level with the landing: it has no edge to be marked
+      k.m.quads=k.m.quads.filter(q=>!(q.mat===M.NOSING&&q.v[1]===0&&q.u[1]===0&&(Math.abs(q.o[1]-y+HALF-.0015)<1e-3&&q.o[2]<z0+.2||Math.abs(q.o[1]-y+H-.0015)<1e-3&&q.o[2]>z1-.2)));
       const r=.03; k.rail([x0+r,z1-.02],[x0+r,z0+.02],y,y-HALF); k.rail([x1-r,z0+.02],[x1-r,z1-.02],y-HALF,y-H); k.rail([x0+r,z0-r],[x1-r,z0-r],y-HALF,y-HALF); k.rail([x0+r,z1+r],[i?x1-r:X1,z1+r],y,y); }
     // the corridor
     const un=K.over?over(k,y+CH/2):null, turn=K.over?{wall:{...s.wall,uvw:p=>[p[0]+p[2],y+CH-p[1]]},floor:{mat:M.CEIL,tint:0},ceil:{mat:M.TERRAZZO,tint:0}}:s;
@@ -68,7 +70,7 @@ function decorate(k,i,K,o){ const {y,xa,xb,near,far,endL,endR,T}=o,D=y<-1; const
   // something hung on the far wall goes to the free place nearest the one wanted
   const wall=(n,x)=>{ const w=KIND[n].w/2+.1,want=mid-x; let b=null; for(let t=-L/2+w+.2;t<L/2-w-.2;t+=.1) if(!held.some(([p,q])=>t+w>p&&t-w<q)&&(b===null||Math.abs(t-want)<Math.abs(b-want))) b=t; if(b===null) return; held.push([b-w,b+w]); put(k,n,far(mid).at(b,0,0),11+id*7); };
   for(const x of [xa+2.2,3,xb-2.4]) if(!(K.lit&&x===3)) k.lamp(x,(SHAFT.z1+CZ)/2,y+CH,0,K.over&&x===xb-2.4||id<2&&x===3?1:0); if(K.lit){ on(0,3,(SHAFT.z1+CZ)/2,1); k.between=true; k.lamp(3,5.35,y+H-.2,0,1,{drop:0}); k.between=false; }
-  if(y<-9&&!K.lit) for(const x of id%2||K.over?[1.4,-3.6]:[4.4]){ let b=null; for(let t=-L/2+.6;t<L/2-.6;t+=.1) if(!held.some(([p,q])=>t+.25>p&&t-.25<q)&&(b===null||Math.abs(t-mid+x)<Math.abs(b-mid+x))) b=t; if(b!==null){ held.push([b-.25,b+.25]); k.low(far(mid).at(b,.3,0)); } } // a small green light low on the wall across from the stairs: only seen when level with it
+  if(y<-9&&!K.lit) for(const x of id%2||K.over?[1.4,-3.6]:[4.4]){ let b=null; for(let t=-L/2+.6;t<L/2-.6;t+=.1) if(!held.some(([p,q])=>t+.25>p&&t-.25<q)&&(b===null||Math.abs(t-mid+x)<Math.abs(b-mid+x))) b=t; if(b!==null){ held.push([b-.25,b+.25]); { const n=k.m.quads.length; k.low(far(mid).at(b,.3,0)); for(const q of k.m.quads.slice(n)) if(q.emit) q.emit=q.emit.map(v=>v*7); /* it shows no brighter, but a little more of the floor can be made out by it */ } } } // a small green light low on the wall across from the stairs: only seen when level with it
   k.pipes([[xa+.05,CZ-.35],[xb-.05,CZ-.35]],y+CH-.13);
   // both ends are shut: a pair of fire doors, or bare wall
   const fire=(f)=>{ for(const s of [-1,1]){ const g=f.at(s*.46,0,.03); k.door(g,{back:0,tint:.5}); g.quad([-.2,1.25,-.0095],[.4,0,0],[0,.45,0],M.DARKGLASS,{texel:.1}); g.block([-.5,0,-.05],[.5,2.16,.05],'shut'); } if(y>-9||K.lit) k.sign(f.at(0,2.28,.0),.44,.22,SIGN(830,1430,300,150)); };
