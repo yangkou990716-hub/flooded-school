@@ -29,7 +29,10 @@ export function stairwell(R,world,P){ const A=R.areas[NAME],W={turns:0,max:0}; l
   // up against a railing, a sill or a desk while swimming on: the body is carried over it, as anyone's would be
   let gone=0,from=[9e9,0]; const lift=(dt,I)=>{ if(Math.hypot(P.p[0]-from[0],P.p[2]-from[1])>.6){ from=[P.p[0],P.p[2]]; gone=0; } if(gone>1.25||I.z<.4||I.down||P.pitch<-.7||P.sp>.35) return; const q=world.q,y=P.p[1]+P.eye,a=-Math.sin(P.yaw),b=-Math.cos(P.yaw),at=h=>[.25,.30,.35,.40].every(s=>q.in(P.p[0]+a*s,y+h,P.p[2]+b*s)); if(at(-.55)&&at(-.25)&&at(.05)) return; let h=.2; while(h<1.35&&!(at(h)&&at(h+.35)&&at(h+.7))) h+=.1; if(h>=1.35) return; const r=.75*dt; if(q.in(P.p[0],y+.2+r,P.p[2])){ gone+=r; P.p[1]+=r; P.camY+=r; P.cam[1]+=r; if(P.v[1]<0) P.v[1]=0; } };
   { const up=P.update; let s=1; P.update=(dt,I)=>{ P.climb=world.here===NAME&&!!P.cam&&P.cam[1]<-1.2; /* climbing out looks for the highest floor under the sky: from a drowned landing that is the one three storeys up */ const go=world.here===NAME&&P.swim>.5&&Math.abs(P.v[1])>.12,e=go?s*Math.max(.00105,.085*dt):0; P.p[0]+=e; up(dt,I); if(world.here===NAME&&P.swim>.5) lift(dt,I); if(!go) return; P.p[0]-=e; P.cam[0]-=e; s=-s; }; }
-  W.tick=(P,dt)=>{ if(world.here!==NAME) return; W.look(P.cam[1]); W.stir(P,dt); W.loop(P); };
+  // with the eye in the surface itself everything is drawn twice, above and below, and that is by far the slowest picture there is. Crossing is worth it;
+  // someone who only lies there floats a hand higher instead, eased in and out so that nothing jumps
+  let rise=0,lie=0; const float=dt=>{ const y=P.cam[1],on=P.swim>.5&&y>-.05&&y<.14&&Math.abs(P.v[1])<.25&&P.pitch>-.6; lie=on?lie+dt:0; const to=lie>.35?.15-y:0; rise+=Math.max(-.35*dt,Math.min(.22*dt,to-rise)); if(rise>1e-4) P.cam[1]+=rise; };
+  W.tick=(P,dt)=>{ if(world.here!==NAME) return; float(dt); W.look(P.cam[1]); W.stir(P,dt); W.loop(P); };
   show(); return W; }
 // world.js expects the stairs of the main building to be there. On the test page only this place is loaded, so it stands in for them
 export function standIn(R){ const A=R.areas[NAME]; R.areas.main={...A,name:'main',m:{...A.m,exits:[]},loose:{},patches:[]}; return ()=>{ delete R.areas.main; }; }
