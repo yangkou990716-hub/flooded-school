@@ -1,7 +1,7 @@
 // node tools/bake.mjs <area> [spp]   ->  web/data/<area>.bin
 // file: u32 lmW,lmH,nTubeVerts,gx,gy,gz ; f32 x0,y0,z0,step ; RGB9E5 lightmap ; RGB9E5 tube colours ; RGB9E5 probe grid
 import fs from 'fs'; import {execFileSync as X} from 'child_process'; import path from 'path';
-import {SUN,SUN_RGB,SIGMA,DEEP} from '../web/js/light.js'; import {AREAS} from '../web/js/areas.js';
+import {SUN,SUN_RGB,SIGMA,DEEP} from '../web/js/light.js'; import {AREAS} from '../web/js/areas.js'; import {trailer} from './trailer.mjs';
 const IN='/tmp/in-'+(process.argv[2]||'main')+'.bin',OUT='/tmp/out-'+(process.argv[2]||'main')+'.bin';
 const root=path.dirname(new URL(import.meta.url).pathname), name=process.argv[2]||'main', spp=+(process.argv[3]||128), A=AREAS[name];
 X('g++',['-O3','-march=native','-ffast-math','-pthread','-o','/tmp/bake-'+name,root+'/bake.cpp'],{stdio:['ignore','inherit','ignore']});
@@ -25,5 +25,5 @@ const nt=n-off,tv=new Float32Array(nt*3); for(let i=0;i<nt;i++)for(let j=0;j<3;j
 // probes buried in walls take their neighbours' light
 const pr=new Float32Array(np*3),pk=new Uint8Array(np); for(let i=0;i<np;i++){ pk[i]=o[(n+i)*5+3]<.4?1:0; for(let j=0;j<3;j++)pr[i*3+j]=o[(n+i)*5+j]; }
 for(let it=0;it<4;it++){ const nk=pk.slice(); for(let z=0;z<dims[2];z++)for(let y=0;y<dims[1];y++)for(let x=0;x<dims[0];x++){ const i=x+dims[0]*(y+dims[1]*z); if(pk[i])continue; let s=[0,0,0],c=0; for(const [a,b,d] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){ const X=x+a,Y=y+b,Z=z+d; if(X<0||Y<0||Z<0||X>=dims[0]||Y>=dims[1]||Z>=dims[2])continue; const k=X+dims[0]*(Y+dims[1]*Z); if(!pk[k])continue; c++; for(let j=0;j<3;j++)s[j]+=pr[k*3+j]; } if(c){ nk[i]=1; for(let j=0;j<3;j++)pr[i*3+j]=s[j]/c; } } pk.set(nk); }
-const out=Buffer.concat([Buffer.from(new Uint32Array([W,H,nt,...dims]).buffer),Buffer.from(new Float32Array([...g.min,g.step]).buffer),pack(lm,W*H),pack(tv,nt),pack(pr,np),Buffer.from(lit)]);
+const out=Buffer.concat([Buffer.from(new Uint32Array([W,H,nt,...dims]).buffer),Buffer.from(new Float32Array([...g.min,g.step]).buffer),pack(lm,W*H),pack(tv,nt),pack(pr,np),Buffer.from(lit),trailer(m)]);
 fs.mkdirSync(root+'/../web/data',{recursive:true}); fs.writeFileSync(`${root}/../web/data/${name}.bin`,out); let a=0; for(const v of lm)a+=v; console.log('sunless patches',lit.filter(v=>!v).length,'of',lit.length); console.log('lightmap',W,H,'mean',(a/lm.length).toFixed(3),'probes',dims.join('x'),'bytes',out.length);

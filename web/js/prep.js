@@ -1,0 +1,31 @@
+// Gets one area ready to draw: reads its baked light, builds its geometry, sorts it into parts.
+// Runs in a worker so that nobody walking the stairs feels it; the same function runs on the page where workers are refused.
+import {AREAS} from './areas.js';
+const MAGIC=0x54434552; // "RECT": the bake wrote down where each patch lies in the lightmap
+export const bytes=t=>{ if(Uint8Array.fromBase64) return Uint8Array.fromBase64(t); const s=atob(t),u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; };
+export const dec=v=>{ const e=2**((v>>>27)-24); return [(v&511)*e,(v>>>9&511)*e,(v>>>18&511)*e]; };
+// The page must read each patch from where the bake put it. Working the layout out again is not safe: engines
+// round sin and cos differently, one patch comes out a texel longer, and every patch after it shows another's light.
+export function placeRects(m,buf,W,H){
+  const u8=new Uint8Array(buf),dv=new DataView(buf),end=buf.byteLength; if(end<8||dv.getUint32(end-4,true)!==MAGIC) return false;
+  const n=dv.getUint32(end-8,true),L=m.quads.reduce((a,q)=>a+q.rects.length,0); if(n!==L) return false;
+  let at=end-8-n*8; for(const q of m.quads) for(const r of q.rects){ r.lx=dv.getUint16(at,true); r.ly=dv.getUint16(at+2,true); q.lw=r.lw=dv.getUint16(at+4,true); q.lh=r.lh=dv.getUint16(at+6,true); at+=8; }
+  m.lmW=W; m.lmH=H; return true; }
+const slim=v=>({pl:v.pl.map(p=>({n:p.n,d:p.d})),poly:v.poly,lo:v.lo,hi:v.hi,tag:v.tag,i:v.i,way:v.way});
+export function prepare(name,buf){
+  const Q=AREAS[name],m=Q.build(),h=new Uint32Array(buf,0,6),f=new Float32Array(buf,24,4),[W,H,nt,gx,gy,gz]=h;
+  if(!placeRects(m,buf,W,H)&&(W!==m.lmW||H!==m.lmH)) console.warn('bake is older than the layout',name,W,H,m.lmW,m.lmH);
+  let off=40; const lm=new Uint32Array(buf.slice(off,off+=W*H*4)),tv=new Uint32Array(buf.slice(off,off+=nt*4)),pr=new Uint32Array(buf.slice(off,off+=gx*gy*gz*4));
+  const vc=new Float32Array(nt*3); for(let i=0;i<nt;i++) vc.set(dec(tv[i]),i*3);
+  { const fl=new Uint8Array(buf,off); let i=0; if(fl.length) for(const q of m.quads) for(const R of q.rects) R.dark=!fl[i++]; } // walls the sun can never reach
+  const b=m.build(vc,Q.edge||.42),vb=b.verts,sd=b.stride;
+  // parts for culling, each with its own box
+  const parts=ix=>{ const g=new Map(); for(let i=0;i<ix.length;i+=3){ const a=ix[i]*sd,p=ix[i+1]*sd,q=ix[i+2]*sd,x=(vb[a]+vb[p]+vb[q])/3,y=(vb[a+1]+vb[p+1]+vb[q+1])/3,z=(vb[a+2]+vb[p+2]+vb[q+2])/3,k=(y<0?'l':y<2.6?'m':'u')+Math.floor(x/6)+','+Math.floor(z/6); let L=g.get(k); if(!L) g.set(k,L=[]); L.push(ix[i],ix[i+1],ix[i+2]); }
+    const all=new Uint32Array(ix.length),out=[]; let n=0; for(const L of g.values()){ const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9]; for(const i of L) for(let c=0;c<3;c++){ const v=vb[i*sd+c]; if(v<lo[c]) lo[c]=v; if(v>hi[c]) hi[c]=v; } out.push({off:n*4,n:L.length,lo,hi}); all.set(L,n); n+=L.length; } return {ix:all,parts:out}; };
+  const gv=[],pane=(g,y0,y1)=>{ const o=g.o,u=g.u,hh=g.v[1],lo=Math.max(o[1],y0),hi=Math.min(o[1]+hh,y1); if(hi-lo<1e-4) return; for(const [a,c] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]) gv.push(o[0]+u[0]*a,lo+(hi-lo)*c,o[2]+u[2]*a,...g.n,a,c,-1,-1,0,0,0,0,0); };
+  m.glass.forEach(g=>pane(g,0,99)); const ga=gv.length/sd; m.glass.forEach(g=>pane(g,-99,0));
+  const plain=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
+  return {name,W,H,lm,pr,prO:[f[0],f[1],f[2],f[3]],prS:[gx,gy,gz],verts:vb,above:parts(b.above),below:parts(b.below),aboveC:parts(b.aboveC),belowC:parts(b.belowC),cast:b.cast.length?parts(b.cast):null,gv:new Float32Array(gv),ga:[ga,gv.length/sd-ga],
+    D:plain({full:Q.full,sun:Q.sun,sunY:Q.sunY,env:Q.env??m.env}),m:{voids:m.voids?.map(slim),blocks:m.blocks?.map(slim),colliders:plain(m.colliders),rails:plain(m.rails),exits:plain(m.exits),things:plain(m.things),more:plain(m.more)}}; }
+export async function load(name){ return prepare(name,bytes((await import('../data/'+name+'.js')).default).buffer); }
+if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope) self.onmessage=async e=>{ const {id,name}=e.data; try{ const r=await load(name),T=[r.lm,r.pr,r.verts,r.gv,...[r.above,r.below,r.aboveC,r.belowC,r.cast].filter(Boolean).map(p=>p.ix)].map(a=>a.buffer); self.postMessage({id,r},T); }catch(x){ self.postMessage({id,err:String(x?.message||x)}); } };

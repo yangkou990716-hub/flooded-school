@@ -102,15 +102,16 @@ export class Mesh {
   }
   // render buffers, split exactly at the water plane so each half can be bent by refraction on its own
   build(vcol,maxEdge=.42){
-    const vb=[],ia=[],ib=[],cast=[]; let nv=0; const F=[]; // floats: pos3 n3 uv2 lm2 col3 mat tint
+    // coarse sets hold each flat face in as few triangles as it needs; only refraction bends faces and needs the fine ones
+    const vb=[],ia=[],ib=[],ca=[],cb=[],cast=[]; let nv=0; const F=[]; // floats: pos3 n3 uv2 lm2 col3 mat tint
     const push=(p,n,uv,lm,col,mat,tint)=>{ F.push(p[0],p[1],p[2],n[0],n[1],n[2],uv[0],uv[1],lm[0],lm[1],col[0],col[1],col[2],mat,tint); return nv++; };
     const lerp=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
-    for(const q of this.quads){ if(q.live||q.hide) continue; if(q.cast){ const L=(q.half?[[0,0],[1,0],[0,1]]:[[0,0],[1,0],[1,1],[0,1]]).map(([a,b])=>[0,1,2].map(k=>q.o[k]+q.u[k]*a+q.v[k]*b)); // cut at the water, where sunlight bends
+    for(const fine of [true,false]) for(const q of this.quads){ if(q.live||q.hide||(!fine&&q.cast)) continue; if(q.cast){ const L=(q.half?[[0,0],[1,0],[0,1]]:[[0,0],[1,0],[1,1],[0,1]]).map(([a,b])=>[0,1,2].map(k=>q.o[k]+q.u[k]*a+q.v[k]*b)); // cut at the water, where sunlight bends
         for(const s of [1,-1]){ const o=[]; for(let i=0;i<L.length;i++){ const a=L[i],b=L[(i+1)%L.length],p=a[1]*s,r=b[1]*s; if(p>=0) o.push(a); if((p>0&&r<0)||(p<0&&r>0)) o.push(lerp(a,b,p/(p-r)).map((v,k)=>k===1?0:v)); } if(o.length>2&&(s>0||o.some(v=>v[1]<-1e-6))){ const id=o.map(v=>push(s<0&&v[1]>-1e-6?[v[0],-1e-5,v[2]]:v,q.n,[0,0],[0,0],[0,0,0],0,0)); for(let k=1;k+1<id.length;k++) cast.push(id[0],id[k],id[k+1]); } } continue; }
-      const U=len(q.u),W=Math.max(len(q.v),q.w?len(add(q.v,q.w)):0),far=q.coarse||1, nu=Math.max(1,Math.ceil(U/(maxEdge*far))),nw=q.half?1:Math.max(1,Math.ceil(W/(maxEdge*far)));
+      const U=len(q.u),W=Math.max(len(q.v),q.w?len(add(q.v,q.w)):0),far=q.coarse||1, one=!fine&&!q.w&&!q.nf, nu=one?1:Math.max(1,Math.ceil(U/(maxEdge*far))),nw=one||q.half?1:Math.max(1,Math.ceil(W/(maxEdge*far)));
       const uo=q.uv||[0,0], tint=q.tint||0, mat=q.mat+(q.outdoor?64:0), eu=norm(q.u), sk=(q.v[0]*eu[0]+q.v[1]*eu[1]+q.v[2]*eu[2]);
       const at=(a,b)=>{ const p=[0,1,2].map(k=>q.o[k]+q.u[k]*a+q.v[k]*b+(q.w?q.w[k]*a*b:0)); return {p,uv:q.uvr?[q.uvr[0]+(q.uvr[2]-q.uvr[0])*a,q.uvr[1]+(q.uvr[3]-q.uvr[1])*b]:q.uvw?q.uvw(p):[uo[0]+a*U+b*sk,uo[1]+b*Math.sqrt(Math.max(0,W*W-sk*sk))],lm:[a,b]}; };
-      const emit=(poly,below)=>{ const R=q.rects[below&&q.rects[1]?1:0]; const id=poly.map(v=>push(v.p,q.nf?q.nf(v.p):q.n,v.uv,[(R.lx+.5+v.lm[0]*(q.lw-1))/this.lmW,(R.ly+.5+v.lm[1]*(q.lh-1))/this.lmH],[0,0,0],R.dark&&mat<64?mat+128:mat,tint)); const I=below?ib:ia; for(let k=1;k+1<id.length;k++) I.push(id[0],id[k],id[k+1]); };
+      const emit=(poly,below)=>{ const R=q.rects[below&&q.rects[1]?1:0]; const id=poly.map(v=>push(v.p,q.nf?q.nf(v.p):q.n,v.uv,[(R.lx+.5+v.lm[0]*(q.lw-1))/this.lmW,(R.ly+.5+v.lm[1]*(q.lh-1))/this.lmH],[0,0,0],R.dark&&mat<64?mat+128:mat,tint)); const I=fine?(below?ib:ia):(below?cb:ca); for(let k=1;k+1<id.length;k++) I.push(id[0],id[k],id[k+1]); };
       const clip=(poly,sgn)=>{ const o=[]; for(let i=0;i<poly.length;i++){ const a=poly[i],b=poly[(i+1)%poly.length],da=a.p[1]*sgn,db=b.p[1]*sgn; if(da>=0)o.push(a); if((da>0&&db<0)||(da<0&&db>0)){const t=da/(da-db);o.push({p:lerp(a.p,b.p,t),uv:lerp(a.uv,b.uv,t),lm:lerp(a.lm,b.lm,t)});} } return o; };
       if(q.polys){ const cut=(P,k,s,c)=>{ const o=[]; for(let i=0;i<P.length;i++){ const a=P[i],b=P[(i+1)%P.length],p=(a[k]-c)*s,r=(b[k]-c)*s; if(p<=0)o.push(a); if((p<0&&r>0)||(p>0&&r<0)){ const t=p/(p-r),v=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]; v[k]=c; o.push(v); } } return o; };
         for(const P0 of q.polys){ const P=swell(P0,U,W,.0035); let a0=9,a1=-9,b0=9,b1=-9; for(const [a,b] of P){ a0=Math.min(a0,a);a1=Math.max(a1,a);b0=Math.min(b0,b);b1=Math.max(b1,b); }
@@ -125,8 +126,8 @@ export class Mesh {
       }
     }
     let vi=0; for(const t of this.tubes){ const vs=this.tubeVerts(t),s=t.seg,base=nv; for(const v of vs){ const c=vcol?[vcol[vi],vcol[vi+1],vcol[vi+2]]:[.3,.3,.3]; vi+=3; push(v.p,v.n,v.uv,[-1,-1],c,t.mat+(t.outdoor?64:0),t.tint||0); }
-      for(let k=0;k+1<t.rings;k++) for(let i=0;i<s;i++){ const j=(i+1)%s,a=base+k*s+i,b=base+k*s+j,c=a+s,d=b+s; const y0=Math.min(vs[k*s].p[1],vs[(k+1)*s].p[1]),y1=Math.max(vs[k*s].p[1],vs[(k+1)*s].p[1]); const tr=[a,b,d,a,d,c]; if(y0+y1>=0) ia.push(...tr); else ib.push(...tr); } }
-    return {verts:new Float32Array(F),stride:15,above:new Uint32Array(ia),below:new Uint32Array(ib),cast:new Uint32Array(cast),nv};
+      for(let k=0;k+1<t.rings;k++) for(let i=0;i<s;i++){ const j=(i+1)%s,a=base+k*s+i,b=base+k*s+j,c=a+s,d=b+s; const y0=Math.min(vs[k*s].p[1],vs[(k+1)*s].p[1]),y1=Math.max(vs[k*s].p[1],vs[(k+1)*s].p[1]); const tr=[a,b,d,a,d,c]; if(y0+y1>=0){ ia.push(...tr); ca.push(...tr); } else { ib.push(...tr); cb.push(...tr); } } }
+    return {verts:new Float32Array(F),stride:15,above:new Uint32Array(ia),below:new Uint32Array(ib),aboveC:new Uint32Array(ca),belowC:new Uint32Array(cb),cast:new Uint32Array(cast),nv};
   }
   buildLoose(maxEdge=.36){
     for(const q of this.quads){ q.rects=[{lx:0,ly:0}]; q.lw=q.lh=2; } this.lmW=this.lmH=1; const flat=this.quads.map(q=>q.live), y=this.build(null,maxEdge), v=y.verts, sd=y.stride; this.quads.forEach((q,i)=>q.live=flat[i]);

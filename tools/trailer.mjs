@@ -1,0 +1,5 @@
+// The end of a bake: where every patch lies in the lightmap, so that the page never has to work it out again.
+export const trailer=(m)=>{ const R=m.quads.flatMap(q=>q.rects.map(r=>[r.lx,r.ly,q.lw,q.lh])); return Buffer.concat([Buffer.from(new Uint16Array(R.flat()).buffer),Buffer.from(new Uint32Array([R.length,0x54434552]).buffer)]); };
+// node tools/trailer.mjs : adds it to bakes made before it existed. Run it with the same Node that baked them.
+import fs from 'fs'; import {AREAS} from '../web/js/areas.js';
+if(process.argv[1]===new URL(import.meta.url).pathname) for(const n of process.argv.slice(2)){ const f=new URL('../web/data/'+n+'.bin',import.meta.url),b=fs.readFileSync(f); if(b.readUInt32LE(b.length-4)===0x54434552){ console.log(n,'has it'); continue; } const m=AREAS[n].build(),h=new Uint32Array(b.buffer.slice(b.byteOffset,b.byteOffset+24)); if(h[1]!==m.lmH) throw new Error(n+': this bake belongs to another layout'); fs.writeFileSync(f,Buffer.concat([b,trailer(m)])); console.log(n,'done'); }
