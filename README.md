@@ -30,7 +30,10 @@ python3 -m http.server 8000
 | `web/js/carve.js` | 從實心裡挖出空間，並回答「這一點是空的嗎、地板在哪」 |
 | `web/js/dress.js`、`dressed.js` | 沿牆的鞋櫃、盆栽、公佈欄；後者是記下來的位置 |
 | `web/js/rooms.js`、`layout.js` | 三年二班、音樂教室、體育館，以及桌椅的模型 |
-| `web/js/world.js` | 門、換區、離開後才發生的變化、腳印 |
+| `web/js/world.js` | 門、換區、腳印 |
+| `web/js/behind.js` | 回來時變了什麼：水位、門、椅子、黑板數字，以及「看不看得到」 |
+| `web/js/strange.js` | 八件安靜的怪東西：模型、位置、規則 |
+| `web/js/marks.js` | `data/marks.jpg` 上每張圖的位置 |
 | `web/js/player.js`、`input.js` | 走、游、爬、碰撞；鍵盤滑鼠觸控 |
 | `web/js/water.js` | 水面模擬和水底光紋 |
 | `web/js/render.js`、`shaders.js`、`gfx.js` | 畫面、陰影、反射、材質 |
@@ -89,7 +92,7 @@ export function plan(){ const k=new Kit('名字');
 - 改了幾何或燈（`places.js`、`small.js`、`exits.js`、`kit.js`、`dress.js`）：一定要重烤，不然光會對不上。
 - 重烤需要 Node 22 和 g++。先跑一次 `node tools/unpack.mjs`，把素材還原成離線工具要讀的 `.bin`。
 - 一個地方：`node tools/bake.mjs k3 64 24`，再 `node tools/pack.mjs k3`（小地方用 `128 40`）。全部：`tools/bakeall.sh 64 24`，兩核心約半小時。
-- 文字圖片由 `tools/art/boards.py` 和 `signs.py` 畫出來。
+- 文字圖片由 `tools/art/boards.py`、`signs.py` 和 `marks.py` 畫出來。`marks.py` 要從 `boards.jpg` 取樣，所以改了黑板要重跑，並把它印出來的位置抄進 `marks.js`。
 
 ## 檢查工具
 
@@ -100,6 +103,7 @@ export function plan(){ const k=new Kit('名字');
 | `black.mjs` | 隨機抽幾萬個點重新打光，找出頁面上太暗（黑塊）或太亮的面積；可以給另一份專案的路徑來比較。預設燈管全熄，`FULL=1` 是全亮 |
 | `DIM=0.12 node tools/ways.mjs` | 燈管只有這麼亮時，還**認得出**幾條路（1 是正常亮度） |
 | `walk.mjs` | 真的走過每一個連接道、出到下一個地方，再亂走幾分鐘 |
+| `behind.mjs` | 讓變化變得很頻繁，在每次變化前後各畫一張，逐像素比較；看得到就失敗 |
 | `shot.mjs` | 固定鏡頭拍照。`round2.json` 是第二輪前後對照用的鏡頭 |
 | `measure.js`、`play.js` | 在真的電腦上量幀數：開著頁面，在主控台匯入這兩支，`__play(300)` 會自己玩五分鐘，結果在 `__played` |
 
@@ -160,6 +164,7 @@ export function plan(){ const k=new Kit('名字');
 - 牆（材質 1）：每 1.9 公尺一格，亂數決定有沒有刮痕、膠帶、膠痕或塗鴉。
 - 水線：牆腳 0.36 公尺以下四道舊水痕，其中一道剛好是水升高後的位置。
 - 門：手摸和腳踢的髒。
+- 音樂教室、體育館、中庭的牆和樓梯不加任何東西（`uPlain`、`tint` .165、材質 0）；和 `v2` 同鏡頭逐像素比過：音樂教室差 1 個像素、體育館 0、中庭 110（遠處教室的牆），共 360000。
 - **連接道裡什麼都不能加**（頂點材質 +256 就是連接道），不然走過去時牆上的痕跡會跳。
 
 失敗過：刮痕第一版像鋸齒；掉漆的圖案像一張臉；貼圖邊緣有一圈虛線（取樣到隔壁，現在邊緣淡出）；濕紙在太陽下全白，所以紙的反光率壓到 0.74。
