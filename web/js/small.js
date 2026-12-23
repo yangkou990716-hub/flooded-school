@@ -7,7 +7,7 @@ const put=(k,n,v,i,s,y=null,top=2.4)=>{ let sd=1+Math.round(Math.abs(s*977+i*131
 // s1: where hands were washed. Three windows on the sun
 export function small1(){ const k=new Kit('s1'); const v=k.room([[0,0],[9,-1.1],[9.8,2.6],[.3,3.2]],W,2.75,{...S.white,tag:'wash'});
   for(const x of [1.7,4.4,7.1]) k.light(v,x,-x*.122,2.1,W+1.0,1.5,{n:3,bar:1.0});
-  k.mass([[0,.95],[2.1,.9],[2.15,3.15],[.3,3.2]],W-.1,D,{side:M.TERRAZZO,st:.12}); k.flight([3.2,1.95],PI,1.6,W,4); k.rail([2.12,2.8],[2.12,3.05],D,D); k.rail([.1,.98],[2.1,.94],D,D);
+  k.mass([[0,.95],[2.1,.9],[2.15,3.15],[.3,3.2]],W-.1,D,{side:M.TERRAZZO,st:.12}); k.flight([3.2,1.95],PI,1.6,W,4); k.rail([.1,.98],[2.1,.94],D,D);
   k.part([6.35,2.85],[6.1,1.15],W,W+2.75,[],{tint:.11}); k.basin(k.on(v,2,5.2),2.0); put(k,'mops',v,2,2.95); put(k,'water',v,2,7.7,D); put(k,'clock',v,1,.7); put(k,'bins',v,1,3.1);
   k.pipes([[.4,2.9],[9.4,2.35]],W+2.55); k.lamp(7.9,1.4,W+2.75,.1,.7); k.lamp(3.6,1.6,W+2.75,-.1,0);
   k.m.things=[['chair',4.4,.8,.7,{mode:'float',y:-.17,v:.3}],['paper',7.6,.3,1.2,{mode:'float',y:-.003,v:.6}],['book',5.2,1.2,2.2,{mode:'float',y:-.017,v:.4}]];

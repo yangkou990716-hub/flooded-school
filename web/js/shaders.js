@@ -51,12 +51,13 @@ void main(){vec2 p=vUv;vec3 c;float a=.5;
 // ---------- geometry
 export const WARP=`
 uniform mat4 uVP;uniform vec3 uEye;uniform int uMode; // 0 straight, 1 seen through the water plane, 2 mirrored in it
+float upright=1.; // a slope that runs into the water must not have its edge lifted, or it turns its back to the eye
 vec3 bend(vec3 P){ // where a point on the far side of the flat water appears to be (Snell, solved per vertex)
- float h=max(abs(uEye.y),.012),d=abs(P.y);bool air=uEye.y>0.;vec2 H=P.xz-uEye.xz;float D=length(H);if(P.y*uEye.y>1e-4)return P;if(d<1e-4){float k=.02+.012*D;return P+vec3(0.,air?k:-k,0.);}if(D<1e-4)return P;
+ float h=max(abs(uEye.y),.012),d=abs(P.y);bool air=uEye.y>0.;vec2 H=P.xz-uEye.xz;float D=length(H);if(P.y*uEye.y>1e-4)return P;if(d<1e-4){float k=(.02+.012*D)*upright;return P+vec3(0.,air?k:-k,0.);}if(D<1e-4)return P;
  vec2 t=snell(air?h:d,air?d:h,D);float x=air?h*t.x:h*t.y;float L=sqrt(x*x+h*h)+sqrt((D-x)*(D-x)+d*d);return uEye+normalize(vec3(H.x/D*x,air?-h:h,H.y/D*x))*L;}
 vec3 bendZ(vec3 P){ // the same bend, through the upright water in a doorway
  float eh=uEye.z-ZD,pd=P.z-ZD;if(eh*pd>-1e-6)return P;float h=max(abs(eh),.012),d=abs(pd);bool air=eh>0.;vec2 H=P.xy-uEye.xy;float D=length(H);if(D<1e-4)return P;vec2 t=snell(air?h:d,air?d:h,D);float x=air?h*t.x:h*t.y;float L=sqrt(x*x+h*h)+sqrt((D-x)*(D-x)+d*d);return uEye+normalize(vec3(H/D*x,air?-h:h))*L;}
-vec4 place(vec3 P){if(uMode==3)return uVP*vec4(bendZ(P),1.);if(uMode==0&&abs(P.y)<1e-4)P.y-=uEye.y>0.?.04:-.04;vec3 q=uMode==1?bend(P):uMode==2?vec3(P.x,abs(P.y)<1e-4?(uEye.y>0.?1.:-1.)*(.02+.012*distance(P.xz,uEye.xz)):-P.y,P.z):P;return uVP*vec4(q,1.);}
+vec4 place(vec3 P){if(uMode==3)return uVP*vec4(bendZ(P),1.);if(uMode==0&&abs(P.y)<1e-4)P.y-=(uEye.y>0.?.04:-.04)*max(upright,.02);vec3 q=uMode==1?bend(P):uMode==2?vec3(P.x,abs(P.y)<1e-4?(uEye.y>0.?1.:-1.)*(.02+.012*distance(P.xz,uEye.xz)):-P.y,P.z):P;return uVP*vec4(q,1.);}
 `;
 export const VS=HEAD+WARP+`
 layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aUv;layout(location=3)in vec2 aLm;layout(location=4)in vec3 aC;layout(location=5)in vec2 aM;
@@ -69,7 +70,7 @@ void main(){vV=0.;vP=aP;vN=aN;vC=aC;
 #ifdef INST
  vP=qr(iQ,aP)*1.+iA.xyz;vN=qr(iQ,aN);vC=iL*aC;vV=iA.w;
 #endif
- vUv=aUv;vLm=aLm;vM=aM;gl_Position=place(vP);}`;
+ vUv=aUv;vLm=aLm;vM=aM;upright=vN.y>.5?0.:1.;gl_Position=place(vP);}`;
 export const LIGHT=`
 uniform sampler2DShadow uSunMap,uMirMap;uniform vec4 uSunWin;uniform vec2 uSunY; // window x0,z0,size,_ ; ymin,ymax
 uniform sampler2D uCau;uniform vec4 uSim;uniform float uStir; // sim window x0,z0,size,cell
@@ -126,7 +127,7 @@ uniform vec2 uCl;void main(){
  }else if(mat==6){vec4 t=tx(4.,vUv,vec2(1.));alb=t.rgb*mix(.86,1.05,dirt.a);gl=t.a*.4;
  }else if(mat==7){alb=vec3(.12,.115,.105);gl=.15;
  }else if(mat==8){ // patterned glass, lit from the room behind
-  vec2 g=vUv*90.;float b=vn(g)*.5+vn(g*2.1)*.5;alb=vec3(.10);emi=vC;gl=.5;emi=vec3(0);float sh=smoothstep(.0,1.,fract(vUv.y));emi=tint>.97?vec3(3.3,3.5,3.2)/(.82+.36*b)/(.75+.35*vn(vUv*vec2(1.7,1.1)+vP.xz*.7)):(tint>.9?vec3(1.5,1.38,1.12):tint>.5?vec3(.16,.13,.10):tint>.4?vec3(.30,.33,.33):vec3(.52,.47,.37))*(.82+.36*b)*(.75+.35*vn(vUv*vec2(1.7,1.1)+vP.xz*.7));if(vP.y<-.6)emi*=vec3(.1,.27,.30);
+  vec2 g=vUv*90.;float b=vn(g)*.5+vn(g*2.1)*.5;alb=vec3(.10);emi=vC;gl=.5;emi=vec3(0);float sh=smoothstep(.0,1.,fract(vUv.y));emi=tint>.97?vec3(3.3,3.5,3.2)/(.82+.36*b)/(.75+.35*vn(vUv*vec2(1.7,1.1)+vP.xz*.7)):(tint>.93&&tint<.96?vec3(.42,2.1,1.15):tint>.9?vec3(1.5,1.38,1.12):tint>.5?vec3(.16,.13,.10):tint>.4?vec3(.30,.33,.33):vec3(.52,.47,.37))*(.82+.36*b)*(.75+.35*vn(vUv*vec2(1.7,1.1)+vP.xz*.7));if(vP.y<-.6)emi*=vec3(.1,.27,.30);
  }else if(mat==9){vec4 t=ty(1.,vUv.yx*.8,vec2(.8));alb=vec3(.33,.47,.44)*t.r;alb*=mix(.8,1.05,dirt.g);if(tint>.2)alb*=.94;gl=.32*t.a;
  }else if(mat==12){alb=tx(3.,vUv*.5,vec2(.5)).rgb;
  }else if(mat==13){vec4 t=ty(1.,vUv.yx*vec2(.5,2.),vec2(.5,2.));alb=vec3(.36,.135,.075)*(.75+.4*dirt.g)*t.r;gl=.55;
@@ -162,7 +163,7 @@ const CLOUDS=`vec3 painted(vec3 d){vec3 c=skyCol(d);if(d.y>.004){vec2 p=d.xz/(d.
  return c;}`;
 // across: all round the compass; up: the square root of the height, so that the hills keep their edge
 export const SKYMAP=HEAD+CLOUDS+`in vec2 vUv;out vec4 o;void main(){float y=vUv.y*vUv.y,a=(vUv.x-.5)*2.*PI,r=sqrt(max(0.,1.-y*y));o=vec4(painted(vec3(sin(a)*r,y,cos(a)*r)),1.);}`;
-export const SKYFS=HEAD+`in vec2 vUv;out vec4 o;uniform mat4 uIVP;uniform vec3 uEye;uniform int uMode;uniform sampler2D uSky;
+export const SKYFS=HEAD+`in vec2 vUv;out vec4 o;uniform mat4 uIVP;uniform vec3 uEye;uniform int uMode;uniform float uAmb;uniform sampler2D uSky;
 vec3 cloudy(vec3 d){vec3 c=textureLod(uSky,vec2(atan(d.x,d.z)/(2.*PI)+.5,sqrt(max(d.y,0.))),0.).rgb;float a=dot(d,SUN);c+=vec3(1.,.86,.62)*900.*smoothstep(.99996,.99999,a);return c;}
 vec3 openAir(vec3 r){if(r.y>=0.)return cloudy(r);float F=fres(-r.y,1.,1.33);return mix(deepCol(-1.)*1.8,cloudy(vec3(r.x,-r.y,r.z)),F);}
 void main(){vec4 a=uIVP*vec4(vUv*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uEye);
@@ -174,7 +175,7 @@ void main(){vec4 a=uIVP*vec4(vUv*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uEye);
  if(uMode==1&&uEye.y<0.){float s=1.33;vec3 r=vec3(d.x*s,0.,d.z*s);float q=dot(r,r);if(d.y<=0.||q>=1.){o=vec4(0.,0.,0.,400.);return;}r.y=sqrt(1.-q);o=vec4(cloudy(r),400.);return;}
  if(uMode==2&&uEye.y>0.){o=vec4(cloudy(vec3(d.x,max(d.y,.002),d.z)),400.);return;}
  // looking into open water
- float y=uEye.y>0.?-1.:-abs(uEye.y);vec3 dd=uEye.y>0.?refract(d,vec3(0,1,0),.7519):d;o=vec4(deepCol(y+dd.y*8.)*2.1*(1.-0.),40.);}`;
+ float y=uEye.y>0.?-1.:-abs(uEye.y);vec3 dd=uEye.y>0.?refract(d,vec3(0,1,0),.7519):d;o=vec4(deepCol(y+dd.y*8.)*2.1*uAmb,40.);}`;
 
 // ---------- water: wave equation after Evan Wallace's WebGL Water, extended with walls, bed depth and a moving window
 /* WebGL Water, https://github.com/evanw/webgl-water  Copyright 2011 Evan Wallace  Released under the MIT license:
