@@ -1,6 +1,6 @@
 // The library. An ordinary school library, too tall. Its lower shelves are under water, its upper ones dry.
 // plan() is carved and baked like every other place; live() is what the page itself has to do for it: hang up the print, let the books drift. See LIBRARY.md
-import {MAT as M} from './geom.js'; import {Kit, RISE, GO} from './kit.js'; import {KIND} from './dress.js'; import {PRINT} from './library-print.js'; import {chairMesh} from './rooms.js'; import {DETAIL,split,sunny,thin} from './library-lod.js';
+import {MAT as M} from './geom.js'; import {Kit, RISE, GO} from './kit.js'; import {KIND} from './dress.js'; import {PRINT} from './library-print.js'; import {chairMesh} from './rooms.js'; import {DETAIL,split,sunny} from './library-lod.js'; import {thin} from './library-draw.js';
 const W=-.42, D=.24, L=1.23, U=2.88, B=-3.72, PI=Math.PI;
 export const step=1.0;
 // ---- print. Every printed face is given a plain material that comes near its colour, and its place on data/library.jpg moved eight sheets down.
