@@ -95,14 +95,15 @@ export class Mesh {
     return vs;
   }
   // map, if given, is filled with where each triangle lies on its face: six numbers (three corners) and the face's index, -1 for what has no lightmap
-  bakeTris(map=null){
-    const T=[]; const tri=(a,b,c,m,em)=>T.push(...a,...b,...c,...(ALBEDO[m]),...(em||[0,0,0])), on=(q,...c)=>{ if(map){ map.uv.push(...c.flat()); map.q.push(q.rects?.length&&!q.live&&!q.cast?this.quads.indexOf(q,map.at):-1); } }; let qi=-1;
-    for(const q of this.quads){ qi++; if(map) map.at=qi; if(q.nobake||q.cast&&q.half) continue; if(q.polys){ const U=len(q.u),W=len(q.v); for(const P of q.polys){ const S=swell(P,U,W,.004),L=S.map(([a,b])=>add(q.o,add(mul(q.u,a),mul(q.v,b)))); for(let k=1;k+1<L.length;k++) on(q,S[0],S[k],S[k+1]),tri(L[0],L[k],L[k+1],q.mat===1&&q.tint===.165?19:q.mat,q.emit); } continue; } const a=q.o,b=add(a,q.u),d=add(a,q.v),c=add(add(b,q.v),q.w||[0,0,0]); if(q.half) on(q,[0,0],[1,0],[0,1]),tri(a,b,d,q.mat===1&&q.tint===.165?19:q.mat,q.emit); else { on(q,[0,0],[1,0],[1,1]); on(q,[0,0],[1,1],[0,1]); tri(a,b,c,q.mat===1&&q.tint===.165?19:q.mat,q.emit); tri(a,c,d,q.mat===1&&q.tint===.165?19:q.mat,q.emit); } }
+  // lamps: null everything that shines, false all but the place's own tubes, true those alone
+  bakeTris(map=null,lamps=null){
+    const T=[],lit=q=>lamps===null||!!q.tube===lamps?q.emit:null; const tri=(a,b,c,m,em)=>T.push(...a,...b,...c,...(ALBEDO[m]),...(em||[0,0,0])), on=(q,...c)=>{ if(map){ map.uv.push(...c.flat()); map.q.push(q.rects?.length&&!q.live&&!q.cast?this.quads.indexOf(q,map.at):-1); } }; let qi=-1;
+    for(const q of this.quads){ qi++; if(map) map.at=qi; if(q.nobake||q.cast&&q.half) continue; if(q.polys){ const U=len(q.u),W=len(q.v); for(const P of q.polys){ const S=swell(P,U,W,.004),L=S.map(([a,b])=>add(q.o,add(mul(q.u,a),mul(q.v,b)))); for(let k=1;k+1<L.length;k++) on(q,S[0],S[k],S[k+1]),tri(L[0],L[k],L[k+1],q.mat===1&&q.tint===.165?19:q.mat,lit(q)); } continue; } const a=q.o,b=add(a,q.u),d=add(a,q.v),c=add(add(b,q.v),q.w||[0,0,0]); if(q.half) on(q,[0,0],[1,0],[0,1]),tri(a,b,d,q.mat===1&&q.tint===.165?19:q.mat,lit(q)); else { on(q,[0,0],[1,0],[1,1]); on(q,[0,0],[1,1],[0,1]); tri(a,b,c,q.mat===1&&q.tint===.165?19:q.mat,lit(q)); tri(a,c,d,q.mat===1&&q.tint===.165?19:q.mat,lit(q)); } }
     for(const t of [...this.tubes,...(this.liveTubes||[])]){ if(t.r<.012) continue; const vs=this.tubeVerts(t),s=t.seg,k=(t.rings-1)*s; for(let i=0;i<s;i++){ const j=(i+1)%s; if(map){ map.uv.push(0,0,0,0,0,0,0,0,0,0,0,0); map.q.push(-1,-1); } tri(vs[i].p,vs[j].p,vs[k+j].p,t.mat); tri(vs[i].p,vs[k+j].p,vs[k+i].p,t.mat); } }
     return new Float32Array(T);
   }
   // render buffers, split exactly at the water plane so each half can be bent by refraction on its own
-  build(vcol,maxEdge=.42){
+  build(vcol,maxEdge=.42,tube=null){
     // coarse sets hold each flat face in as few triangles as it needs; only refraction bends faces and needs the fine ones
     const vb=[],ia=[],ib=[],ca=[],cb=[],cast=[]; let nv=0; const F=[]; // floats: pos3 n3 uv2 lm2 col3 mat tint
     const push=(p,n,uv,lm,col,mat,tint)=>{ F.push(p[0],p[1],p[2],n[0],n[1],n[2],uv[0],uv[1],lm[0],lm[1],col[0],col[1],col[2],mat,tint); return nv++; };
@@ -126,13 +127,13 @@ export class Mesh {
         if(q.half) { i=nu; j=nw; }
       }
     }
-    let vi=0; for(const t of this.tubes){ const vs=this.tubeVerts(t),s=t.seg,base=nv; for(const v of vs){ const c=vcol?[vcol[vi],vcol[vi+1],vcol[vi+2]]:[.3,.3,.3]; vi+=3; push(v.p,v.n,v.uv,[-1,-1],c,t.mat+(t.outdoor?64:0),t.tint||0); }
+    let vi=0; for(const t of this.tubes){ const vs=this.tubeVerts(t),s=t.seg,base=nv; for(const v of vs){ const c=vcol?[vcol[vi],vcol[vi+1],vcol[vi+2]]:[.3,.3,.3],l=tube?tube(vi/3):0; vi+=3; push(v.p,v.n,v.uv,[-1,l],c,t.mat+(t.outdoor?64:0),t.tint||0); }
       for(let k=0;k+1<t.rings;k++) for(let i=0;i<s;i++){ const j=(i+1)%s,a=base+k*s+i,b=base+k*s+j,c=a+s,d=b+s; const y0=Math.min(vs[k*s].p[1],vs[(k+1)*s].p[1]),y1=Math.max(vs[k*s].p[1],vs[(k+1)*s].p[1]); const tr=[a,b,d,a,d,c]; if(y0+y1>=0){ ia.push(...tr); ca.push(...tr); } else { ib.push(...tr); cb.push(...tr); } } }
     return {verts:new Float32Array(F),stride:15,above:new Uint32Array(ia),below:new Uint32Array(ib),aboveC:new Uint32Array(ca),belowC:new Uint32Array(cb),cast:new Uint32Array(cast),nv};
   }
   buildLoose(maxEdge=.36){
     for(const q of this.quads){ q.rects=[{lx:0,ly:0}]; q.lw=q.lh=2; } this.lmW=this.lmH=1; const flat=this.quads.map(q=>q.live), y=this.build(null,maxEdge), v=y.verts, sd=y.stride; this.quads.forEach((q,i)=>q.live=flat[i]);
-    for(let i=0;i<v.length;i+=sd){ v[i+8]=v[i+9]=-1; const n=v[i+4],k=n>.5?1.05:n<-.5?.42:.78; v[i+10]=v[i+11]=v[i+12]=k; }
+    for(let i=0;i<v.length;i+=sd){ v[i+8]=-1; v[i+9]=0; const n=v[i+4],k=n>.5?1.05:n<-.5?.42:.78; v[i+10]=v[i+11]=v[i+12]=k; }
     const all=new Uint32Array(y.above.length+y.below.length); all.set(y.above); all.set(y.below,y.above.length); return {verts:v,stride:sd,index:all};
   }
 }

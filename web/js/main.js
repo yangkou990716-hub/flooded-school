@@ -33,7 +33,8 @@ async function boot(){
   const max=phone?1.1e6:1.3e6; let W=0,H=0,w=0,h=0,q=phone?.8:.66;
   const size=()=>{ const d=Math.min(devicePixelRatio||1,phone?2:1.5),x=innerWidth*d,y=innerHeight*d,k=Math.min(1,Math.sqrt(max/(x*y))); W=Math.max(16,Math.round(x*k)); H=Math.max(16,Math.round(y*k)); fit(); };
   const fit=()=>{ R.scale=q; w=Math.max(16,Math.round(W*q)); h=Math.max(16,Math.round(H*q)); if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; } }; size(); addEventListener('resize',size);
-  let ema=22,hold=0; const adapt=raw=>{ if(raw>200) return; ema+=(Math.min(raw,70)-ema)*.05; hold+=raw; if(hold<900) return; const was=q; if(ema>24) q=Math.max(.5,q*(ema>30?.88:.94)); else if(ema<19&&hold>5000) q=Math.min(1,q*1.06); if(Math.abs(q-was)>.005){ fit(); hold=0; } };
+  let ema=22,hold=0; const adapt=raw=>{ if(raw>200) return; ema+=(Math.min(raw,70)-ema)*.05; hold+=raw; if(hold<900) return; const was=q; if(ema>21) q=Math.max(.5,q*(ema>27?.88:.95)); else if(ema<17.4&&hold>5000) q=Math.min(1,q*1.05); // aims just under the screen's own beat, so that no frame has to wait for the next one
+    if(Math.abs(q-was)>.005){ fit(); hold=0; } };
 
   // #wade walks the same loop by itself, so the frame rate can be read while wading
   const path=[[7,9.8],[12.2,9.8],[12.2,10.3],[8.8,10.7],[7.1,10.3]]; let leg=0;
@@ -42,12 +43,15 @@ async function boot(){
   let log=[],shown=0,minute=[],minutes=[],t60=0; const measure=(t,raw)=>{ log.push(raw); if(log.length>150) log.shift(); minute.push(raw); t60+=raw; if(t60>=60000){ minutes.push([1000/mean(minute),tail(minute,.95),tail(minute,.99)]); window.__fs.minutes=minutes; minute=[]; t60=0; }
     if(t-shown>400){ shown=t; const m=mean(log); meter.textContent=`${(1000/m).toFixed(1)} fps  平均 ${m.toFixed(1)} ms  最慢5% ${tail(log,.95).toFixed(1)} ms\n解析度 ${w}×${h}  三角形 ${(R.stats.tris/1000|0)}k  水深 ${P.imm.toFixed(2)} m\n${gpu}`+minutes.slice(-6).map((v,i)=>`\n第 ${Math.max(0,minutes.length-6)+i+1} 分鐘  ${v[0].toFixed(1)} fps  最慢5% ${v[1].toFixed(1)}  最慢1% ${v[2].toFixed(1)} ms`).join(''); } };
 
-  let t0=performance.now(),exp=1,beat=0;
+  // the eye: quick to be dazzled, slow to see in the dark. used: the light it has got used to
+  let exp=1.6,used=null; const look=dt=>{ const s=Math.log(R.lum(R.area,P.cam)); used??=s; used+=(s-used)*Math.min(1,dt*(s>used?.5:.2)); const d=s-used,g=d>0?Math.min(2.2,Math.exp(d*.3)):Math.max(.5,Math.exp(d*.16)); exp+=(R.meter(R.area,P.cam,P.under)*g-exp)*Math.min(1,dt*3); R.exposure=exp; R.glare=.1*Math.max(1,g); };
+
+  let t0=performance.now(),beat=0;
   const loop=t=>{ requestAnimationFrame(loop); const raw=t-t0; t0=t; const dt=Math.min(.05,raw/1000); if(document.hidden) return;
     I.poll(); if(auto) wade(dt); P.update(dt,I); if(I.used) world.use(P); world.bump(P,I.z); if(world.waiting) tell(fail[world.waiting]?'這扇門後面載入失敗：'+fail[world.waiting]:'這扇門後面還在載入',1800); I.done();
     world.update(dt,P); P.events.push(...world.events.splice(0)); for(const e of P.events){ if(e.t==='step') world.step(P,e); S.event(e,P); }
     S.room=world.here==='r3'?'hall':world.here[0]==='r'?'class':world.size(P); S.update(dt,P);
-    const want=R.meter(R.area,P.cam,P.under); exp+=(want-exp)*Math.min(1,dt*1.2); R.exposure=exp;
+    look(dt);
     R.frame({see:world.see(),sheets:world.sheets(),lens:world.lens(P),p:P.cam,yaw:P.yaw,pitch:P.pitch,roll:P.roll,fov:innerWidth<innerHeight?1.35:1.13},W,H,dt,null,w,h);
     const next=resting.shift(); if(next) next(); else if((beat=(beat+1)%3)===0) R.warm(); // one bite of loading, or one small piece of getting ready, never both
     adapt(raw); if(!meter.hidden) measure(t,raw); };

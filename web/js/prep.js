@@ -17,8 +17,10 @@ export function prepare(name,buf){
   if(!placeRects(m,buf,W,H)&&(W!==m.lmW||H!==m.lmH)) console.warn('bake is older than the layout',name,W,H,m.lmW,m.lmH);
   let off=40; const lm=new Uint32Array(buf.slice(off,off+=W*H*4)),tv=new Uint32Array(buf.slice(off,off+=nt*4)),pr=new Uint32Array(buf.slice(off,off+=gx*gy*gz*4));
   const vc=new Float32Array(nt*3); for(let i=0;i<nt;i++) vc.set(dec(tv[i]),i*3);
-  { const fl=new Uint8Array(buf,off); let i=0; if(fl.length) for(const q of m.quads) for(const R of q.rects) R.dark=!fl[i++]; } // walls the sun can never reach
-  const b=m.build(vc,Q.edge||.42),vb=b.verts,sd=b.stride;
+  const fl=new Uint8Array(buf,off); let i=0; if(fl.length) for(const q of m.quads) for(const R of q.rects) R.dark=!fl[i++]; // walls the sun can never reach
+  // the light of the place's own tubes, kept apart so that it can be turned up and down
+  const nl=W*H+nt+gx*gy*gz,own=buf.byteLength-off-i-8-i*8>=nl,ll=own?new Uint8Array(buf.slice(off+i,off+i+W*H)):null,tl=own?new Uint8Array(buf,off+i+W*H,nt):null,pl=own?new Uint8Array(buf.slice(off+i+W*H+nt,off+i+nl)):null; const lamp=v=>4*(v/255)**3;
+  const b=m.build(vc,Q.edge||.42,tl&&(k=>lamp(tl[k]))),vb=b.verts,sd=b.stride;
   // parts for culling, each with its own box
   const parts=ix=>{ const g=new Map(); for(let i=0;i<ix.length;i+=3){ const a=ix[i]*sd,p=ix[i+1]*sd,q=ix[i+2]*sd,x=(vb[a]+vb[p]+vb[q])/3,y=(vb[a+1]+vb[p+1]+vb[q+1])/3,z=(vb[a+2]+vb[p+2]+vb[q+2])/3,k=(y<0?'l':y<2.6?'m':'u')+Math.floor(x/6)+','+Math.floor(z/6); let L=g.get(k); if(!L) g.set(k,L=[]); L.push(ix[i],ix[i+1],ix[i+2]); }
     const all=new Uint32Array(ix.length),out=[]; let n=0; for(const L of g.values()){ const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9]; for(const i of L) for(let c=0;c<3;c++){ const v=vb[i*sd+c]; if(v<lo[c]) lo[c]=v; if(v>hi[c]) hi[c]=v; } out.push({off:n*4,n:L.length,lo,hi}); all.set(L,n); n+=L.length; } return {ix:all,parts:out}; };
@@ -27,9 +29,9 @@ export function prepare(name,buf){
   // behind every clear window hangs the sky itself, so that nothing else built out there can be seen through it
   const cv=[]; for(const g of m.curtains||[]) for(const [a,c] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]) cv.push(g.o[0]+g.u[0]*a+g.v[0]*c,g.o[1]+g.v[1]*c,g.o[2]+g.u[2]*a+g.v[2]*c);
   const plain=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
-  return {name,W,H,lm,pr,prO:[f[0],f[1],f[2],f[3]],prS:[gx,gy,gz],verts:vb,above:parts(b.above),below:parts(b.below),aboveC:parts(b.aboveC),belowC:parts(b.belowC),cast:b.cast.length?parts(b.cast):null,gv:new Float32Array(gv),ga:[ga,gv.length/sd-ga],cv:new Float32Array(cv),
+  return {name,W,H,lm,ll,pl,pr,prO:[f[0],f[1],f[2],f[3]],prS:[gx,gy,gz],verts:vb,above:parts(b.above),below:parts(b.below),aboveC:parts(b.aboveC),belowC:parts(b.belowC),cast:b.cast.length?parts(b.cast):null,gv:new Float32Array(gv),ga:[ga,gv.length/sd-ga],cv:new Float32Array(cv),
     D:plain({room:/^r\d$/.test(name)?1:0,full:Q.full,sun:Q.sun,sunY:Q.sunY,env:Q.env??m.env}),m:{voids:m.voids?.map(slim),blocks:m.blocks?.map(slim),colliders:plain(m.colliders),rails:plain(m.rails),exits:plain(m.exits),things:plain(m.things),more:plain(m.more)}}; }
 export async function load(name){ await extend(name); return prepare(name,bytes((await import('../data/'+name+'.js')).default).buffer); }
 // a large picture, decoded away from the page and handed over in strips small enough to upload one a frame
 export async function strips(url,rows=400){ const b=await createImageBitmap(await (await fetch(url)).blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),L=[]; for(let y=0;y<b.height;y+=rows) L.push(await createImageBitmap(b,0,y,b.width,Math.min(rows,b.height-y),{premultiplyAlpha:'none',colorSpaceConversion:'none'})); return {w:b.width,h:b.height,rows,strips:L}; }
-if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope) self.onmessage=async e=>{ const {id,name,url}=e.data; try{ if(url){ const r=await strips(url); self.postMessage({id,r},r.strips); return; } const r=await load(name),T=[r.lm,r.pr,r.verts,r.gv,r.cv,...[r.above,r.below,r.aboveC,r.belowC,r.cast].filter(Boolean).map(p=>p.ix)].map(a=>a.buffer); self.postMessage({id,r},T); }catch(x){ self.postMessage({id,err:String(x?.message||x)}); } };
+if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope) self.onmessage=async e=>{ const {id,name,url}=e.data; try{ if(url){ const r=await strips(url); self.postMessage({id,r},r.strips); return; } const r=await load(name),T=[r.lm,r.pr,r.ll,r.pl,r.verts,r.gv,r.cv,...[r.above,r.below,r.aboveC,r.belowC,r.cast].filter(Boolean).map(p=>p.ix)].filter(Boolean).map(a=>a.buffer); self.postMessage({id,r},T); }catch(x){ self.postMessage({id,err:String(x?.message||x)}); } };
