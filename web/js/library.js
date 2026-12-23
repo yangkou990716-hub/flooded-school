@@ -63,8 +63,8 @@ const leafy=(f,n,x,y,z,t,w=.148,h=.21,k=.004)=>{ const g=f.at(x,y,z,t),b=PRINT.b
 const disc=(g,x,y,z,r,mat,o={},n=12)=>{ for(let i=0;i<n;i++){ const a=i/n*2*PI,b=(i+1)/n*2*PI; g.quad([x,y,z],[Math.cos(b)*r,0,Math.sin(b)*r],[Math.cos(a)*r,0,Math.sin(a)*r],mat,{half:1,texel:.05,...o}); } };
 // a reading lamp: a brass foot, a rod, half a cylinder of enamel. on: the only one in the place
 function lamp(f,x,z,t,on){ const g=f.at(x,0,z,t),A=M.HANDRAIL; g.tube([0,0,0],[0,.014,0],.078,A,16,{step:1}); disc(g,0,.014,0,.078,A,{},16); g.tube([0,.014,0],[0,.03,0],.02,A,9,{step:1}); g.tube([0,.02,0],[0,.418,0],.0085,A,7,{step:.2}); g.tube([-.19,.418,0],[.19,.418,0],.005,A,6,{step:.1}); g.tube([0,.418,0],[0,.436,0],.014,A,8);
-  const n=8,R=.088,y0=.338,P=i=>[Math.cos(PI*i/n)*R,y0+Math.sin(PI*i/n)*R*.92]; for(let i=0;i<n;i++){ const [z0,a]=P(i),[z1,b]=P(i+1); g.quad([-.20,a,z0],[.40,0,0],[0,b-a,z1-z0],M.DOOR,{tint:.1,texel:.06}); g.quad([.198,a-.002,z0*.97],[-.396,0,0],[0,b-a,(z1-z0)*.97],M.PAPER,{texel:.05});
-    for(const e of [1,-1]){ const u=[0,a-y0,z0],v=[0,b-y0,z1]; g.quad([e*.20,y0,0],e>0?v:u,e>0?u:v,M.DOOR,{tint:.1,half:1,texel:.08}); g.quad([e*.197,y0,0],e>0?u:v,e>0?v:u,M.PAPER,{half:1,texel:.08}); } }
+  const n=8,R=.088,y0=.338,P=i=>[Math.cos(PI*i/n)*R,y0+Math.sin(PI*i/n)*R*.92]; for(let i=0;i<n;i++){ const [z0,a]=P(i),[z1,b]=P(i+1); g.quad([-.20,a,z0],[.40,0,0],[0,b-a,z1-z0],M.DOOR,{tint:.22,texel:.06}); g.quad([.198,a-.002,z0*.97],[-.396,0,0],[0,b-a,(z1-z0)*.97],M.PAPER,{texel:.05});
+    for(const e of [1,-1]){ const u=[0,a-y0,z0],v=[0,b-y0,z1]; g.quad([e*.20,y0,0],e>0?v:u,e>0?u:v,M.DOOR,{tint:.22,half:1,texel:.08}); g.quad([e*.197,y0,0],e>0?u:v,e>0?v:u,M.PAPER,{half:1,texel:.08}); } }
   if(on) g.quad([-.16,.385,-.012],[.32,0,0],[0,0,.024],M.FROST,{emit:ROUND?on:null,lamp:1,tint:.905,texel:.05}); else g.tube([-.16,.388,0],[.16,.388,0],.011,M.PAPER,7,{step:.3}); }
 // a globe on its stand, turned so that this side of the world looks into the room
 function globe(f,x,z,R=.15,turn=.4){ const g=f.at(x,0,z,turn),c=R+.09,A=18,B_=10,X=PRINT.box.globe,P=(i,j)=>{ const t=j/B_*PI,a=i/A*2*PI; return [R*Math.sin(t)*Math.cos(a),c+R*Math.cos(t),R*Math.sin(t)*Math.sin(a)]; },d=(a,b)=>a.map((v,k)=>v-b[k]),O=g.P([0,c,0]),nf=p=>{ const l=Math.hypot(p[0]-O[0],p[1]-O[1],p[2]-O[2]); return [(p[0]-O[0])/l,(p[1]-O[1])/l,(p[2]-O[2])/l]; };
@@ -190,7 +190,7 @@ export function plan(){ const k=new Kit('library'),H=9.2,X1=12.9,Z1=25.3,ZM=18.9
 // ---- on the page ----
 // fs: the page's own {R,P,world}. r: the place as prep.js hands it over, not yet given to the renderer. Called once.
 export async function live(fs,r,rest=async()=>{}){ const {R,world}=fs,v=r.verts,name=r.name;
-  for(let i=0;i<v.length;i+=15) if(v[i+7]>7.9&&v[i+7]<9.1&&Math.abs(v[i+14]*100%1-.13)<.02){ v[i+7]-=8; v[i+13]=(v[i+13]>=128?128:0)+M.BOARD; v[i+14]=0; }
+  for(let i=0;i<v.length;i+=15) if(v[i+7]>7.9&&v[i+7]<9.1&&Math.abs(v[i+14]*100%1-.13)<.02){ v[i+7]-=8; v[i+13]=(v[i+13]&~63)+M.BOARD; v[i+14]=0; }
   r.D.sunY=[-4.2,17]; // more room in the sun's map, so that a wall lit aslant does not shade itself in stripes
   // the sheet stands in for the school's blackboards, but only while this place is what is being drawn
   const url=new URL('../data/library.jpg',import.meta.url).href; let tex=null; try{ tex=await R.setStrips(await (await import('./prep.js')).strips(url,256),rest); }catch(e){ const i=new Image(); i.crossOrigin='anonymous'; i.src=url; await i.decode(); tex=R.setSign(0,0,i); }
