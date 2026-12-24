@@ -6,7 +6,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 export async function webkit(o={}){ const w=o.w||390,h=o.h||844,port=o.port||4444+Math.floor(Math.random()*2000),phone=o.phone!==false;
   // what makes it a phone for the page. Real Safari says these things by itself
   const seem=phone?`<script>{const m=self.matchMedia.bind(self);self.matchMedia=q=>/pointer\\s*:\\s*coarse|hover\\s*:\\s*none/.test(q)?{matches:true,media:q,addEventListener(){},removeEventListener(){}}:m(q);Object.defineProperty(self,'devicePixelRatio',{get:()=>${o.dpr||3}});Object.defineProperty(navigator,'maxTouchPoints',{get:()=>5});}</script>`:'';
-  const srv=await serve({root:o.root,kbps:o.kbps,rtt:o.rtt,zip:o.zip??true,cache:o.cache,head:(o.ledger===false?'':'<script>'+LEDGER+'</script>')+seem+(o.head||'')});
+  const srv=await serve({root:o.root,kbps:o.kbps,rtt:o.rtt,zip:o.zip??true,cache:o.cache,lose:o.lose,head:(o.ledger===false?'':'<script>'+LEDGER+'</script>')+seem+(o.head||'')});
   const drv=spawn('WebKitWebDriver',['--port='+port],{stdio:o.loud?'inherit':'ignore',env:{...process.env,WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS:'1',WEBKIT_DISABLE_COMPOSITING_MODE:undefined,LIBGL_ALWAYS_SOFTWARE:'1',GDK_BACKEND:'x11',...(o.env||{})}}); const base='http://127.0.0.1:'+port;
   const ask=async(m,p,b)=>{ const r=await fetch(base+p,{method:m,body:b===undefined?undefined:JSON.stringify(b),headers:{'content-type':'application/json'}}),j=await r.json(); if(j.value?.error) throw new Error(j.value.error+': '+String(j.value.message).slice(0,600)); return j.value; };
   for(let i=0;i<50;i++){ try{ await ask('GET','/status'); break; }catch{ await wait(200); } }
