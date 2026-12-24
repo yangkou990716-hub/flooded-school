@@ -19,11 +19,11 @@ const KINDS=`uniform sampler3D uNP;uniform float uT;uniform vec3 uG0,uG1,uG2,uG3
 `;
 const light=t=>swap(t,[[/uniform float uDim;uniform sampler3D uLamp3;/,m=>KINDS+m],[/vec3 probe\(vec3 p\)\{.*?\}\n/,()=>`vec3 probe(vec3 p){vec3 g=(p+vec3(0.,uLv,0.)-uPrO.xyz)/uPrO.w;g=(g+.5)/uPrS;vec3 c=kinds(textureLod(uNP,g,0.),uDim);if(uT<1.){float l=textureLod(uLamp3,g,0.).r;c=mix(textureLod(uProbe,g,0.).rgb+LAMPC*(l*l*l),c,uT);}return c;}\n`]]);
 export const VS=swap(nightOf(S.VS),[['layout(location=5)in vec2 aM;','layout(location=5)in vec2 aM;\n#ifndef INST\nlayout(location=9)in vec4 aNt;\n#endif\nout vec4 vNt;'],['vV=0.;vP=aP;','vV=0.;vNt=vec4(1.);\n#ifndef INST\nvNt=aNt;\n#endif\nvP=aP;']]);
-export const FS=swap(light(nightOf(S.FS)),[['flat in float vV;out vec4 o;','flat in float vV;in vec4 vNt;out vec4 o;uniform sampler2D uNL;\n'+GHOST+'// thin cloud before the moon: no two spots of a wall get the same of it\nfloat veil(vec3 p){vec3 u=normalize(cross(SUN,vec3(0.,1.,0.))),v=cross(u,SUN);vec2 q=vec2(dot(p,u),dot(p,v));return mix(.28,1.15,smoothstep(.25,.72,vn(q*.27+3.1)*.62+vn(q*.83+9.7)*.38));}'],
+export const FS=swap(light(nightOf(S.FS)),[['flat in float vV;out vec4 o;','flat in float vV;in vec4 vNt;out vec4 o;uniform sampler2D uNL;uniform float uDD;\n'+GHOST+'// thin cloud before the moon: no two spots of a wall get the same of it\nfloat veil(vec3 p){vec3 u=normalize(cross(SUN,vec3(0.,1.,0.))),v=cross(u,SUN);vec2 q=vec2(dot(p,u),dot(p,v));return mix(.28,1.15,smoothstep(.25,.72,vn(q*.27+3.1)*.62+vn(q*.83+9.7)*.38));}'],
   // what glows by itself: a tube as brightly as it burns tonight; a pane the day shone through is only dark glass
   [/if\(tint>\.99\)\{tube=emi\*1\.15;emi\*=min\(uDim\*1\.15,1\.6\);\}/,`
 #ifndef INST
-if(tint<.9)emi*=.004;if(vNt.a>.5){tube=emi*(vNt.g*2.);emi*=vNt.g*2.*uDim;}else emi*=vNt.g*2.;
+if(tint<.9)emi*=mix(1.,.0006,uT);else if(tint>.99){float k=min(uDD*1.15,1.6),q=vNt.g*2.;if(vNt.a>.5){tube=emi*q;emi*=mix(k,q*uDim,uT);}else emi*=mix(k,q,uT);}else emi*=vNt.g*2.;
 #else
 if(tint>.69&&tint<.79){vec2 q=clamp(vUv,0.,1.)-.5;emi=tint<.71?mix(vec3(9.,3.6,.8),vec3(3.2,1.,.25),clamp(vUv.y,0.,1.))*smoothstep(.5,.2,abs(q.x)*(1.+1.6*max(q.y,0.))):tint<.72?vec3(9.,6.6,3.6):tint<.74?vec3(.74,.80,.90)*(1.08-.5*dot(q,q))*(.97+.03*step(.02,fract(vUv.x*4.))):tint<.76?vec3(.75,1.25,2.3)*(1.1-1.2*dot(q,q)):vec3(6.,.30,.10);tube=emi;}else if(tint<.9)emi*=.004;if(tint>.986){tube=emi;emi*=uDim;}
 #endif
@@ -35,7 +35,7 @@ ind=vC;
 {vec4 g=vLm.x>=0.?textureLod(uNL,vLm,0.):vNt;if(uGhL.w>0.&&dot(uGhL.xyz-bP,uGhL.xyz-bP)<36.)g.a*=pow(1.-.94*absent(bP),.3333);own=g.a*g.a*g.a;ind=kinds(g,uDim);if(vLm.x<0.)ind=min(ind,kinds(textureLod(uNP,((bP-uPrO.xyz)/uPrO.w+.5)/uPrS,0.),uDim)*2.2+.0004);} // a long pipe is lit by what is near each bit of it, not by what is near its ends
 if(uT<1.){vec3 d;if(vLm.x>=0.){float l=textureLod(uLL,vLm,0.).r;d=textureLod(uLM,vLm,0.).rgb+LAMPC*(l*l*l);}else d=vC+LAMPC*(.25*max(vLm.y,0.));ind=mix(d,ind,uT);}
 #endif
-vec3 L=ind+vec3(.00010,.00014,.00020);`],
+vec3 L=ind+mix(vec3(.0005,.0007,.0009),vec3(.00010,.00014,.00020),uT);`],
   ['if(!outd&&!shade){L+=sunlight(bP,N);}',`
 #ifdef INST
 if(!outd){vec3 s=sunlight(bP,N);if(s.b>0.)L+=s*veil(bP);}
@@ -44,7 +44,7 @@ if(!outd&&(vLm.x<0.||vNt.r>.5)){vec3 s=sunlight(bP,N);if(s.b>0.)L+=s*veil(bP);}
 #endif
 `],
   ['sunAt(q,.006+.0035*max(0.,p.y+1.))','sunAt(q,.020+.007*max(0.,p.y+1.))'],['sunAt(vec3(q.x,min(q.y,-1e-4),q.z),.006+.004*t)','sunAt(vec3(q.x,min(q.y,-1e-4),q.z),.014+.012*t)'],
-  ['er*=clamp(dot(ind,vec3(.33))*2.2,0.15,1.);','er=min(er*clamp(dot(ind,vec3(.33))*16.,.22,1.),vec3(1.2));'],
+  ['er*=clamp(dot(ind,vec3(.33))*2.2,0.15,1.);','er=min(er*mix(clamp(dot(ind,vec3(.33))*2.2,.15,1.),clamp(dot(ind,vec3(.33))*16.,.22,1.),uT),vec3(mix(99.,1.2,uT)));'],
   [/if\(uEnvK<0\.\)al=.*?;/,'if(uEnvK<0.)al=dot(alb*(1.-met)*uG3*own+tube,vec3(.337));'],
 ]);
 // the sky: a moon with its seas, thin cloud where it shines through, a few stars; the hills are a shade, the water outside is black and carries the moon to the sill
@@ -67,4 +67,4 @@ export const DOORFS=swap(light(nightOf(S.DOORFS)),[['vec3(.02,.07,.08)','vec3(.0
 // a window at night is a mirror first: what is lit inside hangs in the black outside
 export const GLASSFS=swap(nightOf(S.GLASSFS),[['vP.z>-5.75&&V.z<0.?mirrored(textureLod(uEnv,reflect(V,N),1.),uDim)*uEnvK:skyCol(reflect(V,N))','mirrored(textureLod(uEnv,reflect(V,N),1.),uDim)*max(uEnvK,0.)*1.5'],['vec3(.9,.85,.75)*d*.35','r*d*.8']]);
 // a single burning point seen through a hairline between two walls must not grow a halo
-export const DOWNFS=swap(S.DOWN,[['c+=t;}c*=.25;if(uTh>0.){','float w=uTh>0.?1./(1.+4.*max(t.r,max(t.g,t.b))):1.;c+=t*w;W+=w;}c/=W;if(uTh>0.){'],['vec3 c=vec3(0);for','vec3 c=vec3(0);float W=0.;for']]);
+export const DOWNFS=swap(S.DOWN,[['c+=t;}c*=.25;if(uTh>0.){','float w=uTh>0.?1./(1.+4.*uT*max(t.r,max(t.g,t.b))):1.;c+=t*w;W+=w;}c/=W;if(uTh>0.){'],['vec3 c=vec3(0);for','vec3 c=vec3(0);float W=0.;for'],['in vec2 vUv;out vec4 o;','in vec2 vUv;out vec4 o;uniform float uT;']]);

@@ -7,10 +7,10 @@ export const NDEEP=DEEP.map((v,i)=>v*[.0030,.0036,.0050][i]);
 // the light of a night is kept as four numbers a spot, each the cube root of how much of one kind falls there: white tubes and the ways between, small green lamps, moon and sky, and what is special to the place
 export const SCALE=[4,4,.5,4];
 export const HUE=[[.976,1.04,.945],[.343,1.717,.94],[.40,.55,.80],[.976,1.04,.945]];
-// on: which tubes burn at night, by their number in the plan (also ones that are dead by day), and how strongly. add: a lamp the plan does not have. sp: the ones that belong to the fourth number, with their colour
+// asday: the fourth kind burns as it does by day. on: which tubes burn at night, by their number in the plan (also ones that are dead by day), and how strongly. add: a lamp the plan does not have. sp: the ones that belong to the fourth number, with their colour
 // sky: how much of the sky's own light the eye takes in through the windows there, next to the lamps inside
 export const AT={
-  main:{ on:{15:.9,10:.5,6:.5}, spHue:[1.38,1.05,.57] },
+  main:{ on:{15:.9,10:.6,6:.5,8:.8}, spHue:[1.38,1.05,.57] },
   k2:{ on:{12:.7}, spHue:[2.80,.14,.06] },
   k3:{ on:{30:.5}, spHue:[.91,.99,1.10] },
   s2:{ on:{}, spHue:[1.93,.86,.21] },
@@ -18,7 +18,7 @@ export const AT={
   s4:{ on:{}, spHue:[1.15,1.02,.83] },
   s6:{ on:{}, gain:[1,1,1,2.3] },
   r3:{ on:{}, spHue:[2.72,.21,.07] },
-  stairwell:{ on:{5:.85,21:1} },
+  stairwell:{ on:{5:.85,21:1}, sp:{27:1,28:1,43:1,44:1,59:1,60:1}, asday:1 },
   k4:{ on:{15:.6}, sp:{18:3}, spHue:[1.12,1.03,.79], gain:[1,1,.8,2.2], always:1 },
   library:{ on:{}, sky:.32, spHue:[1.545,1.008,.444], gain:[1,1,1,.8], always:1 },
 };

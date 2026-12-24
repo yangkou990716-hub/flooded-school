@@ -15,7 +15,7 @@ export function stairwell(R,world,P){ const A=R.areas[NAME],W={turns:0,max:0}; l
   // the water stays where it is here. A little higher, the strip of wall it has newly covered still has the light of a dry wall: from under water that is a pale band all along the corridor of 2F
   const D=world.behind?.DO; if(D?.water){ const rise=D.water; D.water=(n,...o)=>n===NAME?false:rise(n,...o); }
   const sinks=LOOP+PERIOD,come=world.arrive; world.arrive=(n,...o)=>{ come(n,...o); if(n===NAME) twin(); }; twin(); W.twin=twin;
-  const was=R.setLoose; R.setLoose=(a,data,shade)=>was(a,a===A&&!('door' in data)?{...data,...extra}:data,shade); const show=()=>{ const s=''+W.turns; if(s===shown) return; shown=s; lay(); world.bodies.changed.add(NAME); }; W.show=show;
+  const was=R.setLoose; R.setLoose=(a,data,shade)=>was(a,a===A&&!('door' in data)?{...data,...extra}:data,shade); const show=()=>{ const s=''+W.turns; if(s===shown) return; shown=s; lay(); world.bodies.changed.add(NAME); }; W.show=show; W.relight=()=>{ lay(); world.bodies.changed.add(NAME); };
   // swimming past the second set of the endless floors: set back into the first, where everything looks the same. Only while the
   // surface, which is nearer from there, is not in the picture. Nothing is counted on the way up: it is always shorter
   W.loop=P=>{ if(world.here!==NAME) return false; const y=P.cam[1],deep=F(sinks)+.6; if(y>deep) return false; if(P.pitch>.05&&y>F(LAST-2)) return false; P.carry(p=>p,0,span); W.turns++; W.max=Math.max(W.max,W.turns); show(); return true; };
