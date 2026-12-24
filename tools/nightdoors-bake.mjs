@@ -1,0 +1,13 @@
+// node tools/nightdoors-bake.mjs [spp] [first] : bakes the light of the corridor of doors and packs it. As bake.mjs does for every other place, but without a sky: here it is always night,
+// and what little is left open behind a door must not let the afternoon in. Then the light in the air is put right: the spots of its grid that lie in the ground or in a wall take the light of the nearest ones in the open,
+// so that a sheet of paper on the water is not lit from under the floor
+import fs from 'fs'; import {execFileSync as X} from 'child_process'; import {AREAS,extend} from '../web/js/areas.js'; import {query} from '../web/js/carve.js'; import {dec} from '../web/js/prep.js';
+const here=new URL('.',import.meta.url).pathname,N='nightdoors',file=here+'../web/data/'+N+'.bin',[spp='128',first='40']=process.argv.slice(2);
+if(spp!=='0') X('node',[here+'bake.mjs',N,spp,first],{stdio:['ignore','inherit','inherit'],env:{...process.env,NOSKY:'1'}});
+const enc=(r,g,b)=>{ const mx=Math.max(r,g,b,1e-9); let e=Math.max(-16,Math.floor(Math.log2(mx)))+16,d=2**(e-24); if(Math.round(mx/d)===512){ d*=2; e++; } const q=v=>Math.min(511,Math.max(0,Math.round(v/d))); return (q(r)|q(g)<<9|q(b)<<18|e<<27)>>>0; };
+await extend(N); const m=AREAS[N].build(),q=query(m.voids,m.blocks),b=fs.readFileSync(file),buf=b.buffer.slice(b.byteOffset,b.byteOffset+b.length),[W,H,nt,gx,gy,gz]=new Uint32Array(buf,0,6),[x0,y0,z0,st]=new Float32Array(buf,24,4),np=gx*gy*gz,nr=m.quads.reduce((a,k)=>a+k.rects.length,0);
+const pr=new Uint32Array(buf,40+(W*H+nt)*4,np),pl=new Uint8Array(buf,40+(W*H+nt+np)*4+nr+W*H+nt,np),L=[...pr].map((v,i)=>[...dec(v),4*(pl[i]/255)**3]),ok=new Uint8Array(np); let out=0;
+for(let k=0;k<gz;k++) for(let j=0;j<gy;j++) for(let i=0;i<gx;i++){ const p=[x0+i*st,y0+j*st,z0+k*st]; ok[i+gx*(j+gy*k)]=q.in(...p)?1:0; }
+for(let it=0;it<3;it++){ const nk=ok.slice(); for(let k=0;k<gz;k++) for(let j=0;j<gy;j++) for(let i=0;i<gx;i++){ const at=i+gx*(j+gy*k); if(ok[at]) continue; const s=[0,0,0,0]; let c=0; for(let w=-1;w<=1;w++) for(let v=-1;v<=1;v++) for(let u=-1;u<=1;u++){ const a=i+u,d=j+v,e=k+w; if(a<0||d<0||e<0||a>=gx||d>=gy||e>=gz) continue; const o=a+gx*(d+gy*e); if(!ok[o]) continue; const f=1/(u*u+v*v+w*w)**2; c+=f; for(let n=0;n<4;n++) s[n]+=L[o][n]*f; } if(c){ nk[at]=1; L[at]=s.map(v=>v/c); out++; } } ok.set(nk); }
+for(let i=0;i<np;i++){ const v=ok[i]?L[i]:[0,0,0,0]; pr[i]=enc(...v); pl[i]=Math.min(255,Math.round(255*Math.cbrt(v[3]/4))); }
+fs.writeFileSync(file,Buffer.from(buf)); console.log('spots of light in the ground or in a wall, put right:',out,'of',np); X('node',[here+'pack.mjs',N],{stdio:'inherit'});

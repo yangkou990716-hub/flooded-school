@@ -22,8 +22,17 @@ export async function live(fs,r,rest=async()=>{}){ const {R,world}=fs,G=R.G,gl=G
   const straight=(rects,n,p)=>({[Symbol.iterator]:()=>(mode===0&&(!n||eye.reduce((t,c,i)=>t+(c-p[i])*n[i],0)>.03)?rects:[])[Symbol.iterator]()}); // seen only straight, not in the water nor through it: there the panes are plain dark glass
   const add=R.addArea; R.addArea=async(q,w)=>{ const X=await add(q,w); if(q===r){ R.addArea=add; A=X; const y=HALL.y; for(const [z,s] of [[HALL.z0,1],[HALL.z1,-1]]) echoes.push({A:mirror([0,0,s],[0,0,z-s*GLASS],s,-.05),through:straight([[HALL.x0,HALL.x1,y+1.1,y+2.6,z-.11]])});
       for(const {n,p,box} of r.m.more.ajar||[]){ const s=Math.sign(n[2]),z=s>0?HALL.z0:HALL.z1; echoes.push({A:mirror(n,p,s,.62),through:straight([box],n,p)}); }
+      const exits=A.m.exits; Object.defineProperty(A.m,'exits',{get:()=>world.here===name||night()?exits:[]});
       Object.defineProperty(A,'ajar',{configurable:true,get:()=>({has:id=>id===PART.glass?mode===0&&!glimpse:id===PART.lit?mode!==2:true}),set(){}}); } return X; };
   const see=world.see; world.see=()=>{ const L=see(); return world.here===name&&A?[...L,...echoes]:L; };
+  // ---- how it fits into the school. Every visit finds it as it was built: no desk turned, no water risen, nothing changed behind one's back, and the tubes as bright as ever
+  const come=world.arrive; world.arrive=(n,nd,...o)=>{ if(n===name){ nd.how=0; nd.still=true; nd.dim=1; } return come(n,nd,...o); };
+  // Only the night leads here. R.time is 1 at night, 0 by day (branch v5). A school that knows no night leads here only when asked to by ?with=nightdoors
+  const asked=new URLSearchParams(location.search).get('with')===name,night=()=>R.time===undefined?asked:R.time===1;
+  // It is baked and drawn the same way at any hour, by the programs of the day, and the eye gets used to it as it does by day
+  const frame=R.frame,ready=R.isReady,meter=R.meter; R.frame=(...a)=>{ if(!R.time||!A||R.area!==A) return frame(...a); const t=R.time; R.time=0; try{ return frame(...a); }finally{ R.time=t; } };
+  R.isReady=X=>X===A?!A.dirty&&!!A.captured:ready(X); R.meter=(X,p,under)=>{ if(!R.time||X!==A) return meter(X,p,under); const t=R.time; R.time=0; try{ return meter(X,p,under); }finally{ R.time=t; } }; fs.dusk?.have?.add(name);
+  const up=world.update; let was=''; world.update=(dt,P)=>{ const now=world.here+night(); if(now!==was){ was=now; if(!night()&&world.here!==name) for(const nd of world.nodes) for(const i in nd.links) if(nd.links[i].node.area===name) delete nd.links[i]; } up(dt,P); };
 }
 function hallFirst(q,v,sd=15){ const {ix}=q,out=new Uint32Array(ix.length),parts=[]; let n=0; const far=1e9,inside=i=>{ const z=v[i*sd+2]; return z>HALL.z0-.115&&z<HALL.z1+.115; };
   for(const p of q.parts) for(const hall of [true,false]){ const from=n,lo=[far,far,far],hi=[-far,-far,-far]; for(let t=p.off/4,e=t+p.n;t<e;t+=3){ if((inside(ix[t])&&inside(ix[t+1])&&inside(ix[t+2]))!==hall) continue; for(let j=0;j<3;j++){ const i=ix[t+j]; out[n++]=i; for(let c=0;c<3;c++){ const w=v[i*sd+c]; if(w<lo[c]) lo[c]=w; if(w>hi[c]) hi[c]=w; } } } if(n>from) parts.push({off:from*4,n:n-from,lo,hi,leaf:p.leaf,hall}); }
