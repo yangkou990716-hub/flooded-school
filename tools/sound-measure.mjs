@@ -4,6 +4,8 @@ export const dB=x=>10*Math.log10(Math.max(x,1e-20)), peak=D=>{ let m=0; for(cons
 const shelf=(b,a,x)=>{ const y=new Float64Array(x.length); let x1=0,x2=0,y1=0,y2=0; for(let i=0;i<x.length;i++){ const v=b[0]*x[i]+b[1]*x1+b[2]*x2-a[0]*y1-a[1]*y2; x2=x1; x1=x[i]; y2=y1; y1=v; y[i]=v; } return y; };
 export const weigh=x=>shelf([1,-2,1],[-1.99004745483398,.99007225036621],shelf([1.53512485958697,-2.69169618940638,1.19839281085285],[-1.69065929318241,.73248077421585],x)); // for 48000 a second
 const side=(D,c)=>{ const x=new Float64Array(D.length/2); for(let i=0;i<x.length;i++) x[i]=D[2*i+c]; return x; };
+// all the energy in it, as the ear weighs it
+export const heavy=D=>{ let s=0; for(const c of [0,1]) for(const v of weigh(side(D,c))) s+=v*v; return s; };
 // loudness of the whole in LUFS. flat: everything counts, silence too
 export function loud(D,SR,flat){ const L=weigh(side(D,0)),R=weigh(side(D,1)),n=Math.round(.4*SR),h=Math.round(.1*SR),B=[]; for(let i=0;i+n<=L.length;i+=h){ let s=0; for(let j=i;j<i+n;j++) s+=L[j]*L[j]+R[j]*R[j]; B.push(s/n); } const mean=B=>B.reduce((a,b)=>a+b,0)/Math.max(1,B.length),l=x=>-.691+dB(x); if(flat) return l(mean(B)); const a=B.filter(x=>l(x)>-70),g=l(mean(a))-10,c=a.filter(x=>l(x)>g); return c.length?l(mean(c)):-Infinity; }
 // the course of the loudness: one value each step seconds, over a window of wide seconds, as the ear weighs it
