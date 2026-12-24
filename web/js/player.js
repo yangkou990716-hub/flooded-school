@@ -2,11 +2,13 @@
 import {fwd} from './math.js';
 export function makePlayer(world,o={}){
   const P={p:[...o.p],v:[0,0,0],yaw:o.yaw,pitch:o.pitch,roll:0,eye:1.56,ey:0,ground:true,swim:0,under:false,wet:0,phase:0,events:[],camY:0,breath:0,lean:0}; const R=.24; P.camY=P.p[1]+P.eye;
-  const push=(...a)=>{ if(!(P.lvl>1)) world.water.push(...a); }, ev=(t,d={})=>P.events.push({t,...d}); const trail=[]; let jam=0,hoist=0,last=[...P.p],drip=0,stroke=0,wasUnder=false,legs=[[...P.p],[...P.p]],side=0,strideFoot=0,pin=[...P.p],look=0,lag=null,tl=0,long=1; const tried=new Float32Array(8);
+  const push=(...a)=>{ if(!(P.lvl>1)) world.water.push(...a); }, ev=(t,d={})=>P.events.push({t,...d}); const trail=[]; let jam=0,hoist=0,last=[...P.p],drip=0,stroke=0,wasUnder=false,legs=[[...P.p],[...P.p]],side=0,strideFoot=0,pin=[...P.p],look=0,eye=null,tl=0,shut=0; const tried=new Float32Array(8);
   const ring=[...Array(8)].map((_,i)=>[Math.cos(i*.7854)*R*.95,Math.sin(i*.7854)*R*.95]); // the body is a column of points that must stay in the open
   // feet, middle and head all round, and thinner looks in between: a flight of stairs from below is less than half a body thick, and one stood in it with the head out on top
   const blocked=(x,y0,y1,z)=>{ const q=world.q,n=y1-y0>1?6:4; for(const [y,s] of [[y0+.03,1],[(y0+y1)/2,1],[y1,1],...between[n].map(k=>[y0+(y1-y0)*k,2])]){ if(!q.in(x,y,z)) return true; for(let i=0;i<8;i+=s) if(!q.in(x+ring[i][0],y,z+ring[i][1])) return true; } return false; }, between={6:[1/6,2/6,4/6,5/6],4:[1/4,3/4]};
   const under=(x,z,y)=>{ let g=world.q.floor(x,z,y); for(let i=0;i<8;i+=2) g=Math.max(g,world.q.floor(x+ring[i][0]*.55,z+ring[i][1]*.55,y)); return g; };
+  // nobody climbs up through what is over their head
+  const open=(x,a,b,z)=>{ for(let y=a;y<b;y+=.06) if(!world.q.in(x,y,z)) return false; return true; };
   // is there room to go at least a foot, some way or other?
   const roomy=p=>{ const a=P.swim>.5?p[1]+P.eye-.62:p[1],b=P.swim>.5?p[1]+P.eye+.13:p[1]+P.eye+.12; for(let i=0;i<8;i++) for(const h of P.swim>.5?[0,.2,-.2]:[0,.12,.24]) if([.1,.2,.3].every(d=>!blocked(p[0]+Math.cos(i*.7854)*d,a+h,b+h,p[2]+Math.sin(i*.7854)*d))) return true; return false; };
   // free: nothing within so far. astride: something thin stands inside the body, with open air again behind it, like a rail one has come down upon; from there every step off it is a step into it
@@ -17,7 +19,7 @@ export function makePlayer(world,o={}){
   const ease=(p,stuck)=>{ const u=P.swim>.5?P.eye-.62:0,v=P.eye+(P.swim>.5?.13:.12),[x,y,z]=p; if(!(stuck?blocked(x,y+u,y+v,z)||!free(x,y+u,y+v,z,[.1,.195]):astride(x,y+u,y+v,z))) return null;
     for(let r=.03;r<.34;r+=.03) for(let i=0;i<24;i++) for(const h of [0,.04,.1]){ const c=Math.cos(i*.2618),s=Math.sin(i*.2618),t=[x+c*r,y+h,z+s*r]; if(blocked(t[0],t[1]+u,t[1]+v,t[2])||!free(t[0],t[1]+u,t[1]+v,t[2],[.1,.2])) continue; let open=true; for(let d=.015;d<r&&open;d+=.015) open=three(u,v).every(e=>world.q.in(x+c*d,y+h+e,z+s*d)); if(open) return t; } return null; };
   // carried to the same spot of another place, turned by a and lifted by dy, without losing a step
-  P.carry=(f,a,dy)=>{ trail.length=0; const c=Math.cos(a),s=Math.sin(a),mv=p=>{ const q=f([p[0],p[2]]); return [q[0],p[1]+dy,q[1]]; }; P.p=mv(P.p); last=mv(last); pin=mv(pin); legs=legs.map(mv); P.camY+=dy; P.v=[P.v[0]*c-P.v[2]*s,P.v[1],P.v[0]*s+P.v[2]*c]; P.yaw-=a; if(P.cam) P.cam=mv(P.cam); if(lag) lag=[lag[0]*c-lag[2]*s,lag[1],lag[0]*s+lag[2]*c]; };
+  P.carry=(f,a,dy)=>{ trail.length=0; const c=Math.cos(a),s=Math.sin(a),mv=p=>{ const q=f([p[0],p[2]]); return [q[0],p[1]+dy,q[1]]; }; P.p=mv(P.p); last=mv(last); pin=mv(pin); legs=legs.map(mv); P.camY+=dy; P.v=[P.v[0]*c-P.v[2]*s,P.v[1],P.v[0]*s+P.v[2]*c]; P.yaw-=a; if(P.cam) P.cam=mv(P.cam); if(eye) eye=mv(eye); };
   P.depth=()=>Math.max(0,-P.p[1]);
   P.update=(dt,inp)=>{
     const b0=[...P.p]; P.events.length=0; P.yaw-=inp.lx; P.pitch=Math.max(-1.5,Math.min(1.5,P.pitch-inp.ly));
@@ -39,7 +41,7 @@ export function makePlayer(world,o={}){
       if((P.ground||P.swim>.05)&&P.swim<=.5||P.swim>.5){ let up=0; for(let h=.03;h<=.24;h+=.03) if(!blocked(q[0],a+h,b+h,q[2])){ up=h; break; } if(up&&(P.swim<=.5||P.p[1]+up<=-1.0)){ P.p[i]=q[i]; P.p[1]+=up; continue; } if(P.swim>.5){ // feet find the stairs while floating in
             let top=under(q[0],q[2],b); if(top<-.9&&top>-9&&!blocked(q[0],top+.01,top+P.eye+.12,q[2])&&headY<.2){ P.p[1]=Math.max(P.p[1],top); P.p[i]=q[i]; continue; } } }
       if(!P.climb&&(mx||mz)&&Math.abs(w[i])>.35*top&&(P.swim<=.5||headY>-.45)){ // a ledge up to the waist can be climbed, on land or out of the water, there only by one who is up at the surface
-        hoist+=dt; if(hoist>.28){ const base=P.swim>.5?P.p[1]+P.eye-.62:P.p[1],Y=P.swim>.5?.62:P.p[1]+.80,fx=P.p[0]+(i===0?Math.sign(d)*.3:0),fz=P.p[2]+(i===2?Math.sign(d)*.3:0),g=under(fx,fz,Y); if(g>base+.1&&g<=Y&&!blocked(fx,g+.01,g+P.eye+.12,fz)){ P.p=[fx,g,fz]; P.v=[0,0,0]; P.swim=0; P.ground=true; P.rise=1; hoist=0; ev('land',{v:1.2}); break; } } }
+        hoist+=dt; if(hoist>.28){ const base=P.swim>.5?P.p[1]+P.eye-.62:P.p[1],Y=P.swim>.5?.62:P.p[1]+.80,fx=P.p[0]+(i===0?Math.sign(d)*.3:0),fz=P.p[2]+(i===2?Math.sign(d)*.3:0),g=under(fx,fz,Y); if(g>base+.1&&g<=Y&&!blocked(fx,g+.01,g+P.eye+.12,fz)&&open(P.p[0],P.p[1]+P.eye,g+P.eye,P.p[2])){ P.p=[fx,g,fz]; P.v=[0,0,0]; P.swim=0; P.ground=true; P.rise=1; hoist=0; ev('land',{v:1.2}); break; } } }
       { // caught on a door jamb or a corner: ease round it instead of stopping dead
         const j=2-i,k=Math.min(.03,Math.abs(d)*.9); let go=0; for(let o=.05;o<=.45&&!go;o+=.05) for(const g of [1,-1]){ const t=[...q]; t[j]+=g*o; const m=[...P.p]; m[j]+=g*k; if(!blocked(t[0],a,b,t[2])&&!blocked(m[0],a,b,m[2])){ go=g; break; } } if(go&&Math.abs(d)>.002) P.p[j]+=go*k; }
       P.v[i]*=.6; if(Math.abs(P.v[i])<.05) P.v[i]=0; }
@@ -62,9 +64,11 @@ export function makePlayer(world,o={}){
       stroke+=dt*(sp>.15||climbs>.15&&(mx||mz||inp.up||inp.down)?1:.0); if(stroke>1.15){ stroke=0; side^=1; ev('stroke',{under:P.under}); if(near>.2) for(const s of [-1,1]) push(P.p[0]+S[0]*.42*s+F[0]*.45,P.p[2]+S[2]*.42*s+F[2]*.45,.13,-.024*near); } }
     { const e=y=>world.q.in(P.p[0],y+P.eye,P.p[2]); if(!e(P.p[1])){ let k=0; if(P.swim>.3) for(let i=1;i<9&&!k;i++) k=e(P.p[1]-i*.05)?-i*.05:e(P.p[1]+i*.05)?i*.05:0; if(k){ P.p[1]+=k; if(P.v[1]*k<0) P.v[1]=0; } else if(e(last[1])&&world.q.in(last[0],last[1]+P.eye,last[2])){ P.p=[...last]; P.v[1]=Math.min(0,P.v[1]); } } } // the head needs room too
     if(P.sp>.6) hoist=0; const camT=P.p[1]+P.eye, bob=P.swim<.5&&P.ground?Math.abs(Math.sin(P.phase*Math.PI))*.022*Math.min(1,sp/1.6):0; P.rise=Math.max(0,(P.rise||0)-dt*.7); P.camY+=(camT-P.camY)*Math.min(1,dt*(P.rise>0?3:P.swim>.3?14:11)); if(P.camY<P.p[1]+.25) P.camY=P.p[1]+.25; // the eye never lags inside a floor
-    // out of the water, onto a ledge, out of a wedge: the body is there at once, the eye climbs after it. First up, then over the edge, slowly at both ends. A body set down somewhere else altogether takes its eye along
-    { const d=P.p.map((v,i)=>v-b0[i]),h=Math.hypot(d[0],d[2]); if(P.cam&&(h>3.4*dt+.03||d[1]>.26||d[1]<-.3-9*dt)&&h<1.6&&Math.abs(d[1])<3){ lag=[P.cam[0]-P.p[0],P.cam[1]-camT,P.cam[2]-P.p[2]]; P.camY=camT; P.rise=0; tl=0; long=.3+.32*Math.hypot(...lag); } }
-    let cy=P.camY-bob,cx=P.p[0],cz=P.p[2]; if(lag){ tl+=dt; const S=x=>{ x=Math.min(1,Math.max(0,x)); return x*x*x*(x*(6*x-15)+10); },e=(u,first)=>{ const v=first&&lag[1]<0?S(u/.7):S(u),k=1-(first&&lag[1]<0?S((u-.3)/.7):S(u)); return [P.p[0]+lag[0]*k,P.camY+lag[1]*(1-v),P.p[2]+lag[2]*k]; }; let u=tl/long,c=e(u,true); if(!world.q.in(...c)) c=e(u,false); while(u<1&&!world.q.in(...c)){ u+=.05; tl=u*long; c=e(u,false); } [cx,cy,cz]=c; cy-=bob; if(u>=1) lag=null; }
+    // out of the water, onto a ledge, out of a wedge: the body is there at once, the eye climbs after it: gently off, up rather than along, round what is in between, gently in. A body set down somewhere else altogether takes its eye along
+    let cy=P.camY-bob,cx=P.p[0],cz=P.p[2]; { const d=P.p.map((v,i)=>v-b0[i]),h=Math.hypot(d[0],d[2]),thrown=P.cam&&(h>3.4*dt+.03||d[1]>.26||d[1]<-.3-9*dt)&&h<1.6&&Math.abs(d[1])<3; if(thrown){ if(!eye){ eye=[...P.cam]; tl=0; } tl=Math.min(tl,.3); shut=0; P.camY=camT; P.rise=0; cy=camT-bob; }
+      if(eye){ tl+=dt; const D=[cx-eye[0],cy-eye[1],cz-eye[2]],l=Math.hypot(...D),go=Math.min(l,dt*Math.min(2.2,.4+5*tl,6*l+.3)+(thrown?0:h)),near=(p,m)=>world.q.in(...p)&&(!m||[0,1,2].every(k=>[m,-m].every(o=>world.q.in(p[0]+(k===0?o:0),p[1]+(k===1?o:0),p[2]+(k===2?o:0)))));
+        let to=null; const f=D[1]>.12?.3:1; for(const m of [.07,0]) for(const [a,b] of [[f,1],[1,1],[0,1],[1,0]]){ if(to) break; const v=[D[0]*a,D[1]*b,D[2]*a],n=Math.hypot(...v); if(n<.004) continue; const k=Math.min(1,go/n),p=eye.map((e,i)=>e+v[i]*k); if(near(p,m)) to=p; }
+        if(to) eye=to; else shut+=dt; if(Math.hypot(cx-eye[0],cy-eye[1],cz-eye[2])<.012||shut>.2||tl>4) eye=null; else [cx,cy,cz]=eye; } }
     P.under=cy<lvl; if(P.under!==wasUnder){ wasUnder=P.under; const s=Math.min(1.6,.5+Math.abs(P.v[1])); ev(P.under?'dive':'surface',{s}); if(world.sheetHit) world.sheetHit(P); else push(P.p[0],P.p[2],.24,(P.under?-.055:.045)*s); if(!world.sheetHit) push(P.p[0]+F[0]*.3,P.p[2]+F[2]*.3,.14,(P.under?.03:-.028)*s); }
     // water carried out drips back
     if(imm2>.05) P.wet=Math.min(1,Math.max(P.wet,Math.min(1,imm2/1.3+.12))); else P.wet=Math.max(0,P.wet-dt*.022);
