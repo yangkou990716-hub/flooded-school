@@ -30,8 +30,8 @@ export function makeGloom(R,G,fsq){ const gl=G.gl,E=EYE,N=E.W*E.H,u8=new Uint8Ar
   // off: draw as if the eye had not opened. now: for the tools, wait for the answer
   const S={on:true,off:false,now:false,black:0,get q(){ return q; },set q(v){ q=want=v; },get want(){ return want; },
     ways:A=>{ const o=waysOf(A); for(let i=6;i<48;i+=8) o[i]=A!==R.area?1:was&&A!==was?0:here; return o; },
-    uniform:off=>{ const k=off||S.off||!S.on?0:q; return [k,k*R.exposure/E.full,R.exposure/E.edge,Math.min(1,k*.5)]; }};
-  const leave=(A,y)=>!S.on||R.time||A.name==='stairwell'||y<0, drop=()=>{ gl.deleteSync(wait.s); gl.deleteBuffer(wait.b); wait=null; };
+    uniform:off=>{ const k=off||S.off||!S.on||R.area?.name==='nightdoors'?0:q; return [k,k*R.exposure/E.full,R.exposure/E.edge,Math.min(1,k*.5)]; }};
+  const leave=(A,y)=>!S.on||R.time||A.name==='stairwell'||A.name==='nightdoors'/* there it is always night, though it is drawn with the programs of the day */||y<0, drop=()=>{ gl.deleteSync(wait.s); gl.deleteBuffer(wait.b); wait=null; };
   // k: how far the eye was open when the picture was drawn. The lower half of what was looked at is the view as it would be with the eye shut: is it mostly black? The upper half is the view as it is: from that it learns how much further to open
   const room=x=>x/Math.max(.02,1-2*x/E.full),judge=k=>{ let n=0; for(let i=0,j=0;i<N;i++,j+=4){ X[i]=u8[(k>0?N*4:0)+j+3]; if(u8[j]*.2126+u8[j+1]*.7152+u8[j+2]*.0722<12.2) n++; } S.black=n/N; const o=Math.min(1,Math.max(0,(S.black-E.fair[0])/(E.fair[1]-E.fair[0]))); if(!o) return 0;
     const x=2**(X.sort()[Math.floor(N*E.low)]/255*20-20); if(k>0) return o*Math.min(E.most,Math.max(k,.3)*Math.min(20,room(E.at)/room(Math.max(x,1e-6)))); return x<E.at?o*Math.min(E.most,room(E.at-x)/Math.max(x-.00034*R.exposure,x*.05,1e-6)):0; /* the first guess, without the even trace that will be taken away */ };
