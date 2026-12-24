@@ -22,16 +22,16 @@ export function makeDusk(R,world,prepare){ const D={have:new Set()},B=world.bodi
 
   // ---- how it turns. Nobody is meant to notice, so there is nothing to see, to hear or to feel: only where day and night look alike does the one take the other's place, and what little is different there goes over slowly
   const WELL='stairwell',DEEP=-19.5,STAY=45,long=()=>(16+10*Math.random())*60,smooth=(a,b,x)=>{ x=Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*(3-2*x); };
-  Object.assign(D,{since:0,next:long(),low:0,armed:true,turns:[],state:'rest',cand:null,busy:false}); let queue=[],to=0,from=null;
+  Object.assign(D,{since:0,next:long(),low:0,armed:true,turns:[],state:'rest',cand:null,busy:false}); let queue=[],to=0,from=null,beat=0;
   const reset=()=>{ D.state='rest'; D.cand=null; queue=[]; R.hold=false; world.fate=null; D.low=0; };
   const all=()=>Object.keys(R.areas), ready=()=>D.set&&all().every(n=>D.have.has(n)), night=()=>R.time; D.ready=ready;
   const settled=A=>!A.dirty&&(A.captured||!!A.D.full);
   const rest=(t,first)=>{ queue=all().filter(n=>R.areas[n].nt!==t&&n!==world.here).sort((a,b)=>(b===first)-(a===first)); R.first=first||null; D.state='rest'; D.since=0; D.next=long(); D.low=0; D.armed=false; D.cand=null; R.hold=false; world.fate=null; D.turns.push([t,world.here]); };
   // the small ways without any light: how far one is past the corner's middle, below nothing on this side
   const dark=P=>{ for(const x of R.areas[world.here]?.m.exits||[]){ if(x.kind!=='dark'||Math.abs(P.p[1]-x.y)>.9) continue; const a=P.p[0]-x.p[0],b=P.p[2]-x.p[1],c=Math.cos(x.yaw),s=Math.sin(x.yaw),u=a*c+b*s,v=-a*s+b*c; if(u>4.2&&u<5.8&&v>-.8&&v<3.8) return {x,e:v-1.5}; } return null; };
-  D.tick=(P,dt)=>{ if(!D.set) return; if(!D.tried&&D.have.has(world.here)&&!R.hold){ D.tried=true; R.rehearse(P.cam); } const here=world.here,A=R.areas[here],y=P.cam[1]; D.since+=dt; R.eye+=Math.sign(night()-R.eye)*Math.min(Math.abs(night()-R.eye),dt/9); if(queue.length){ const n=queue.shift(); if(n!==world.here||R.areas[n].nt!==R.time) D.turn(n,R.time); }
+  D.tick=(P,dt)=>{ if(!D.set) return; if(!D.tried&&D.have.has(world.here)&&!R.hold){ D.tried=true; R.rehearse(P.cam); } const here=world.here,A=R.areas[here],y=P.cam[1]; D.since+=dt; R.eye+=Math.sign(night()-R.eye)*Math.min(Math.abs(night()-R.eye),dt/9); if(queue.length&&(beat=(beat+1)%5)===0){ const n=queue.shift(); if(n!==world.here||R.areas[n].nt!==R.time) D.turn(n,R.time); }
     D.busy=!!queue.length||all().some(n=>n!==here&&!settled(R.areas[n]));
-    if(D.state==='rest'){
+    if(D.state==='rest'&&!D.still){ // still: for the tools, it stays as it is
       if(!(here===WELL&&y<-6)) D.armed=true;
       // down there every wall looks the same by day and by night (deepK in render.js, nightAt in the shaders). Only straight up the shaft one still sees the daylight, however deep one is. So it waits until nobody looks up, and then it takes no time at all
       if(here===WELL&&D.armed&&y<DEEP+2&&ready()&&!D.busy){ D.low+=dt; if(D.low>STAY&&y<DEEP&&P.pitch<.68-(innerWidth<innerHeight?.675:.565)){ to=1-R.time; D.state='well'; R.hold=true; world.fate=null; R.time=to; R.mix=1; world.well?.relight?.(); D.turn(WELL,to); } } else if(y>DEEP+3||here!==WELL) D.low=0;
