@@ -8,3 +8,7 @@ export function flood(k,S,g=.25){ const q=query(k.c.v,NIGHT?[...k.c.blocks,...so
     if(c.m==='s') for(const d of [-.24,.24]){ const y=c.y+d,ey=y+1.56; if(y<=-1.46&&clear(c.i*g,ey-.62,ey+.13,c.j*g)) c.o.push(add(c.i,c.j,y,'s')); } }
   return {q,cells:[...N.values()],g}; }
 export const mid=(x,C)=>{ const m=C.mid,c=Math.cos(x.yaw),t=Math.sin(x.yaw); return [x.p[0]+m[0]*c-m[1]*t,x.p[1]+m[0]*t+m[1]*c]; };
+
+// the rooms behind the sliding doors have no plan: they are made of boxes, see shapes in world.js. k: something flood() takes, at: a spot just inside the first door
+const boxed=c=>({pl:[[1,0,0,c.b[0]],[-1,0,0,-c.a[0]],[0,1,0,c.b[1]],[0,-1,0,-c.a[1]],[0,0,1,c.b[2]],[0,0,-1,-c.a[2]]].map(([x,y,z,d])=>({n:[x,y,z],d})),lo:c.a,hi:c.b,tag:c.tag});
+export const room=async(n,root=new URL('..',import.meta.url).pathname)=>{ const js=root+'/web/js/',{ROOMS,F3,doorsOf}=await import(js+'layout.js'),{HALL}=await import(js+'rooms.js'),{AREAS}=await import(js+'areas.js'),r=ROOMS.find(r=>r.id===n),m=AREAS[n].build(),v=[boxed(n==='r3'?{a:[HALL.x0-.2,F3-.4,HALL.z0-.2],b:[HALL.x1+.2,13,-.2]}:{a:[r.x0-.2,F3-.4,-8.4],b:[r.x1+.2,4,-.2]})],d=doorsOf(r)[0]; return {k:{c:{v,blocks:m.colliders.filter(c=>c.tag!=='rail-slope').map(boxed)},m:{name:n}},at:[(d[0]+d[1])/2,n==='r3'?HALL.floor:F3,-.75]}; };
