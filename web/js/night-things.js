@@ -1,5 +1,6 @@
 // What is only there at night: at most one thing in a place, none of them moves, nothing explains them. The shapes, where they stand, and what glows on them (the offline bake reads the same list).
 import {Mesh,MAT as M} from './geom.js';
+import {boatMesh} from './strange.js';
 // a frame's own axes: x to the right, y up, z out towards whoever looks at it
 const R=(v,a)=>{ const c=Math.cos(a),s=Math.sin(a); return [v[0]*c+v[2]*s,v[1],-v[0]*s+v[2]*c]; };
 // seven strokes a figure
@@ -9,6 +10,7 @@ const TIME=figures('03:07');
 // glow: panes [o,u,v] in the frame's axes with their light, for the bake
 export const GLOW={
   flame:[[[-.013,.062,0],[.026,0,0],[0,.05,0],[24,10.5,2.6]],[[.013,.062,0],[-.026,0,0],[0,.05,0],[24,10.5,2.6]],[[0,.062,-.013],[0,0,.026],[0,.05,0],[24,10.5,2.6]],[[0,.062,.013],[0,0,-.026],[0,.05,0],[24,10.5,2.6]]],
+  stray:[[[-.013,.066,0],[.026,0,0],[0,.05,0],[80,35,8.6]],[[.013,.066,0],[-.026,0,0],[0,.05,0],[80,35,8.6]],[[0,.066,-.013],[0,0,.026],[0,.05,0],[80,35,8.6]],[[0,.066,.013],[0,0,-.026],[0,.05,0],[80,35,8.6]]],
   under:[[[-.42,.004,.024],[.84,0,0],[0,.020,0],[23,17,9]]],
   picture:[[[-.95,-.71,.012],[1.9,0,0],[0,1.42,0],[.74,.80,.90]]],
   tv:[[[-.20,.09,.205],[.40,0,0],[0,.30,0],[.75,1.25,2.3]]],
@@ -22,6 +24,7 @@ export const glowing=(kind,x,y,z,yaw=0)=>GLOW[kind].map(([o,u,v,c])=>{ const p=R
 const F=M.FROST;
 const shapes={
   nflame(m){ m.tube([0,.030,0],[0,.058,0],.011,M.PAPER,8); for(const [a,b] of [[1,0],[0,1]]) for(const s of [1,-1]) m.quad([-.010*a*s,.060,-.010*b*s],[.020*a*s,0,.020*b*s],[0,.052,0],F,{tint:.705,uvr:[0,1,1,0]}); },
+  nstray(m){ boatMesh(m); shapes.nflame(m); },
   nunder(m){ m.box([-.46,0,-.05],[.46,2.06,0],M.DOOR,{tint:.5,skip:'z'}); m.quad([-.43,.026,.004],[.86,0,0],[0,2.0,0],M.DOOR,{tint:.5}); m.box([-.52,0,-.05],[-.46,2.12,.03],M.ALU,{skip:'z'}); m.box([.46,0,-.05],[.52,2.12,.03],M.ALU,{skip:'z'}); m.box([-.52,2.06,-.05],[.52,2.12,.03],M.ALU,{skip:'z'}); m.box([.34,1.0,.004],[.40,1.03,.06],M.ALU); m.box([.24,1.0,.045],[.40,1.03,.06],M.ALU); m.quad([-.44,.003,.006],[.88,0,0],[0,.020,0],F,{tint:.715}); },
   npicture(m){ m.quad([-.95,-.71,.010],[1.9,0,0],[0,1.42,0],F,{tint:.735,uvr:[0,1,1,0]}); },
   ncart(m){ for(const x of [-.17,.15]) for(const z of [-.17,.15]) m.box([x,0,z],[x+.02,.86,z+.02],M.ALU); m.box([-.18,.86,-.18],[.18,.88,.18],M.WOOD); m.box([-.18,.30,-.18],[.18,.32,.18],M.WOOD); m.box([-.15,.89,-.14],[.15,1.0,.12],M.CABINET,{tint:.3}); m.quad([-.03,.925,.123],[.06,0,0],[0,.05,0],F,{tint:.985}); },
@@ -38,11 +41,13 @@ export const NIGHT_TYPES=Object.fromEntries(Object.entries(shapes).map(([k,f])=>
 // where they stand. show: drawn; glow: what of it gives light; solid: what one cannot walk through; ghost: a chair that casts its shadow and is not there (the lamp, the chair); odd: only where the still thing of the day (strange.js) is
 const PIANO=[14.92,.83,-6.80],Y1=Math.atan2(.593,.805),YB=Math.atan2(-.371,-.929),YT=Math.atan2(.996,.085),YL=Math.atan2(.199,-.98);
 const BOATS=[[2.9,2.5],[3.7,2.3],[4.6,2.6],[5.6,2.3],[3.0,3.5],[3.6,4.4],[2.95,5.9],[3.5,6.6],[6.4,3.1],[6.2,4.3],[6.5,5.6]].map(([x,z],i)=>[x+.12*Math.sin(i*7),-.006,z+.12*Math.cos(i*5),0]);
+// and four that have left the water: up the last step, over the floor, to the door
+const STRAY=[[4.66,.075,6.97,-1.35],[4.72,.24,7.66,-1.75],[4.60,.24,8.36,-1.5],[4.66,.24,9.02,-1.62]];
 export const THINGS={
   main:{odd:1,show:[['nunder',9.003+.050*.593,.24,4.973+.050*.805,Y1]],glow:[['under',9.003+.050*.593,.24,4.973+.050*.805,Y1]]},
   k2:{show:[['nalarm',15.452,2.45,2.958,Math.atan2(-.655,.756)]],glow:[['alarm',15.452,2.45,2.958,Math.atan2(-.655,.756)]]},
   k3:{odd:1,show:[['npicture',2.585,2.98,14.749,YB],['ncart',3.30,1.23,11.20,Math.atan2(-.197,.98)]],glow:[['picture',2.585,2.98,14.749,YB]],solid:[[[3.12,1.23,11.02],[3.48,2.23,11.38]]]},
-  s2:{odd:1,flames:1,glow:BOATS.map(b=>['flame',...b])},
+  s2:{odd:1,flames:1,show:STRAY.map(b=>['nstray',...b]),glow:[...BOATS.map(b=>['flame',...b]),...STRAY.map(b=>['stray',...b])]},
   s3:{show:[['ntv',5.93,.24,3.36,YT]],glow:[['tv',5.93,.24,3.36,YT]],solid:[[[5.70,.24,3.08],[6.16,.68,3.64]]]},
   s4:{show:[['nfloorlamp',.084,.24,-.411,YL]],glow:[['floorlamp',.084,.24,-.411,YL]],ghost:[[.108,.36,-.532,1],[.23,.24,-1.12,YL-.30]]},
   s6:{show:[['nsunk',4.2,-3.72,3.7,.35]],glow:[['sunk',4.2,-3.72,3.7,.35]]},
