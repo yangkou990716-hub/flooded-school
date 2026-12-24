@@ -2,12 +2,21 @@
 import {fwd} from './math.js';
 export function makePlayer(world,o={}){
   const P={p:[...o.p],v:[0,0,0],yaw:o.yaw,pitch:o.pitch,roll:0,eye:1.56,ey:0,ground:true,swim:0,under:false,wet:0,phase:0,events:[],camY:0,breath:0,lean:0}; const R=.24; P.camY=P.p[1]+P.eye;
-  const push=(...a)=>{ if(!(P.lvl>1)) world.water.push(...a); }, ev=(t,d={})=>P.events.push({t,...d}); const trail=[]; let jam=0,hoist=0,last=[...P.p],drip=0,stroke=0,wasUnder=false,legs=[[...P.p],[...P.p]],side=0,strideFoot=0;
+  const push=(...a)=>{ if(!(P.lvl>1)) world.water.push(...a); }, ev=(t,d={})=>P.events.push({t,...d}); const trail=[]; let jam=0,hoist=0,last=[...P.p],drip=0,stroke=0,wasUnder=false,legs=[[...P.p],[...P.p]],side=0,strideFoot=0,pin=[...P.p],look=0; const tried=new Float32Array(8);
   const ring=[...Array(8)].map((_,i)=>[Math.cos(i*.7854)*R*.95,Math.sin(i*.7854)*R*.95]); // the body is a column of points that must stay in the open
   const blocked=(x,y0,y1,z)=>{ const q=world.q; for(const y of [y0+.03,(y0+y1)/2,y1]) { if(!q.in(x,y,z)) return true; for(const [a,b] of ring) if(!q.in(x+a,y,z+b)) return true; } return false; };
   const under=(x,z,y)=>{ let g=world.q.floor(x,z,y); for(let i=0;i<8;i+=2) g=Math.max(g,world.q.floor(x+ring[i][0]*.55,z+ring[i][1]*.55,y)); return g; };
+  // is there room to go at least a foot, some way or other?
+  const roomy=p=>{ const a=P.swim>.5?p[1]+P.eye-.62:p[1],b=P.swim>.5?p[1]+P.eye+.13:p[1]+P.eye+.12; for(let i=0;i<8;i++) for(const h of P.swim>.5?[0,.2,-.2]:[0,.12,.24]) if([.1,.2,.3].every(d=>!blocked(p[0]+Math.cos(i*.7854)*d,a+h,b+h,p[2]+Math.sin(i*.7854)*d))) return true; return false; };
+  // free: nothing within so far. astride: something thin stands inside the body, with open air again behind it, like a rail one has come down upon; from there every step off it is a step into it
+  const at=(x,y,z,i,r)=>world.q.in(x+Math.cos(i*.2618)*r,y,z+Math.sin(i*.2618)*r), three=(a,b)=>[a+.03,(a+b)/2,b];
+  const free=(x,a,b,z,L)=>three(a,b).every(y=>{ for(const r of L) for(let i=0;i<24;i++) if(!at(x,y,z,i,r)) return false; return true; });
+  const astride=(x,a,b,z)=>three(a,b).some(y=>{ for(let i=0;i<24;i++) if(at(x,y,z,i,.235)) for(let r=.04;r<.21;r+=.033) if(!at(x,y,z,i,r)) return true; return false; });
+  // the nearest spot, a foot away at most, where nothing touches the body, and never on the other side of what is between. stuck: also when there is only a wall that leans and touches by a hair, or a corner; otherwise nothing is wrong with those
+  const ease=(p,stuck)=>{ const u=P.swim>.5?P.eye-.62:0,v=P.eye+(P.swim>.5?.13:.12),[x,y,z]=p; if(!(stuck?blocked(x,y+u,y+v,z)||!free(x,y+u,y+v,z,[.1,.195]):astride(x,y+u,y+v,z))) return null;
+    for(let r=.03;r<.34;r+=.03) for(let i=0;i<24;i++) for(const h of [0,.04,.1]){ const c=Math.cos(i*.2618),s=Math.sin(i*.2618),t=[x+c*r,y+h,z+s*r]; if(blocked(t[0],t[1]+u,t[1]+v,t[2])||!free(t[0],t[1]+u,t[1]+v,t[2],[.1,.2])) continue; let open=true; for(let d=.015;d<r&&open;d+=.015) open=three(u,v).every(e=>world.q.in(x+c*d,y+h+e,z+s*d)); if(open) return t; } return null; };
   // carried to the same spot of another place, turned by a and lifted by dy, without losing a step
-  P.carry=(f,a,dy)=>{ trail.length=0; const c=Math.cos(a),s=Math.sin(a),mv=p=>{ const q=f([p[0],p[2]]); return [q[0],p[1]+dy,q[1]]; }; P.p=mv(P.p); last=mv(last); legs=legs.map(mv); P.camY+=dy; P.v=[P.v[0]*c-P.v[2]*s,P.v[1],P.v[0]*s+P.v[2]*c]; P.yaw-=a; if(P.cam) P.cam=mv(P.cam); };
+  P.carry=(f,a,dy)=>{ trail.length=0; const c=Math.cos(a),s=Math.sin(a),mv=p=>{ const q=f([p[0],p[2]]); return [q[0],p[1]+dy,q[1]]; }; P.p=mv(P.p); last=mv(last); pin=mv(pin); legs=legs.map(mv); P.camY+=dy; P.v=[P.v[0]*c-P.v[2]*s,P.v[1],P.v[0]*s+P.v[2]*c]; P.yaw-=a; if(P.cam) P.cam=mv(P.cam); };
   P.depth=()=>Math.max(0,-P.p[1]);
   P.update=(dt,inp)=>{
     P.events.length=0; P.yaw-=inp.lx; P.pitch=Math.max(-1.5,Math.min(1.5,P.pitch-inp.ly));
@@ -23,7 +32,9 @@ export function makePlayer(world,o={}){
     const k=swimming?1.9:P.ground?(9-6.2*drag):1.4; for(const i of [0,2]) P.v[i]+=(w[i]-P.v[i])*Math.min(1,dt*k);
     // body box: upright on land, short when afloat
     const box=()=>{ const s=P.swim>.5; return s?[P.p[1]+P.eye-.62,P.p[1]+P.eye+.13]:[P.p[1],P.p[1]+P.eye+.12]; };
-    for(const i of [0,2]){ const d=P.v[i]*dt; if(!d) continue; const q=[...P.p]; q[i]+=d; const [a,b]=box(); if(!blocked(q[0],a,b,q[2])){ P.p[i]=q[i]; continue; }
+    for(const i of [0,2]){ const d=P.v[i]*dt; if(!d) continue; const q=[...P.p]; q[i]+=d; const [a,b]=box(); let hit=blocked(q[0],a,b,q[2]);
+      if(!hit) for(let n=Math.ceil(Math.abs(d)/.03),s=1;s<n;s++){ const m=[...P.p]; m[i]+=d*s/n; if(blocked(m[0],a,b,m[2])){ hit=true; q[i]=m[i]; break; } } // a rail is thinner than a step: without this look in between, half a body went into it and stayed there
+      if(!hit){ P.p[i]=q[i]; continue; }
       if((P.ground||P.swim>.05)&&P.swim<=.5||P.swim>.5){ let up=0; for(let h=.03;h<=.24;h+=.03) if(!blocked(q[0],a+h,b+h,q[2])){ up=h; break; } if(up&&(P.swim<=.5||P.p[1]+up<=-1.0)){ P.p[i]=q[i]; P.p[1]+=up; continue; } if(P.swim>.5){ // feet find the stairs while floating in
             let top=under(q[0],q[2],b); if(top<-.9&&top>-9&&!blocked(q[0],top+.01,top+P.eye+.12,q[2])&&headY<.2){ P.p[1]=Math.max(P.p[1],top); P.p[i]=q[i]; continue; } } }
       if(!P.climb&&(mx||mz)&&Math.abs(w[i])>.35*top){ // a ledge up to the waist can be climbed, on land or out of the water
@@ -39,6 +50,9 @@ export function makePlayer(world,o={}){
     // never let the building keep anyone: wedged on every side, the body slips back the way it came. Swimming straight up or down is getting somewhere too
     const climbs=P.swim>.5?Math.abs(P.p[1]-last[1])/Math.max(dt,1e-3):0;
     if(Math.hypot(P.p[0]-(trail[0]?.[0]??9e9),P.p[2]-(trail[0]?.[2]??0))>.2){ trail.unshift([...P.p]); if(trail.length>40) trail.pop(); } if((mx||mz)&&Math.hypot(P.p[0]-last[0],P.p[2]-last[2])<.002&&climbs<.1){ jam+=dt; if(jam>1){ const [a,b]=box(); let free=false; for(let i=0;i<12&&!free;i++) for(const h of [0,.12,.24]) if(!blocked(P.p[0]+Math.cos(i*.524)*.05,a+h,b+h,P.p[2]+Math.sin(i*.524)*.05)){ free=true; break; } if(!free||jam>9){ const t=trail.splice(0,free?6:2).pop(); if(t){ P.p=[...t]; P.v=[0,0,0]; } jam=free?0:.8; } } } else jam=0;
+    // the same for one who bobs or trembles on the spot, which the count above takes for getting somewhere: not a hand's breadth gained although four of the eight ways have been tried, or one of them where every side is shut
+    if((mx||mz)&&!P.climb&&(look=(look+1)%12)===0){ const t=ease(P.p,tried.reduce((a,b)=>a+b,0)>1); if(t){ P.p=t; P.v[0]*=.3; P.v[2]*=.3; } }
+    if(Math.hypot(P.p[0]-pin[0],P.p[2]-pin[2])>.12||Math.abs(P.p[1]-pin[1])>.3){ pin=[...P.p]; tried.fill(0); } else if((mx||mz)&&Math.hypot(P.p[0]-last[0],P.p[2]-last[2])<.05*dt+1e-4){ const o=((Math.round(Math.atan2(w[2],w[0])/.7854)%8)+8)%8; if((tried[o]+=dt)>1.2&&!roomy(P.p)||tried.filter(v=>v>.35).length>3){ const near=ease(P.p,true),i=near?-1:trail.findIndex(t=>Math.hypot(t[0]-P.p[0],t[2]-P.p[2])>.18&&roomy(t)); if(near||i>=0){ P.p=near||[...trail[i]]; trail.splice(0,i+1); P.v=[0,0,0]; hoist=0; } pin=[...P.p]; tried.fill(0); } }
     const sp=Math.hypot(P.p[0]-last[0],P.p[2]-last[2])/Math.max(dt,1e-3), dx=P.p[0]-last[0],dz=P.p[2]-last[2];
     // legs: a stance foot rests, the other swings forward and carries water with it
     const imm2=Math.max(0,lvl-P.p[1]); if(P.swim<.5&&P.ground){ const stride=.66-.12*drag; P.phase+=Math.hypot(dx,dz)/stride; const st=Math.floor(P.phase); if(st!==strideFoot){ strideFoot=st; side=st&1; ev('step',{depth:imm2,wet:P.wet,run:!!inp.run,sp}); if(imm2>.005){ const e=legs[side]; for(let i=0;i<5;i++){ const a=Math.random()*6.28,r=.10+.22*Math.random(); push(e[0]+Math.cos(a)*r,e[2]+Math.sin(a)*r,.038+.03*Math.random(),(i&1?1:-1)*(.006+.012*Math.random())*Math.min(1,imm2/.15)*Math.min(1.3,.3+sp/1.6)); } push(e[0],e[2],.10,-.010-.012*Math.min(1,sp/2)); } }

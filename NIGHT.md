@@ -93,6 +93,9 @@
 | `same.py A B` | 兩個資料夾同名的圖差多少 |
 | `turn-check.mjs well\|dark` | 換的那一格前後差多少 |
 | `moment.mjs dive\|walk 1\|0 [up]` | 用真的遊戲迴圈和按鍵走一遍：潛下去、待著、上來是不是晚上 |
+| `play-keys.mjs [種子] [晚上幾分鐘] [資料夾]` | 從起點開始，只用按鍵和滑鼠玩：走路找樓梯井、日變夜、夜變日，再在夜裡玩那麼久 |
+| `monkey.mjs [分鐘] [種子] [地方]` | 到處亂按，找出會卡住的地方。`NIGHT=1` 晚上，`FPS=20` 每秒幾格 |
+| `night-bake.mjs library 32 12 c` | 書架的燈在圖書館二樓地板上的那一點光（`night.js` 的 `catch`），疊在烤好的光上 |
 | `night-seam.mjs [種類]` | 走過連接道正中間的那一步，前後兩張圖差多少 |
 | `way-light.mjs` | 學會每一種連接道裡的光，給 `night-bake.mjs` 用 |
 | `night-only.mjs` | 白天走遍出口，一次都不能到 `nightdoors`；晚上要到得了；日夜看起來一樣 |

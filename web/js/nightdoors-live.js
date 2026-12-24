@@ -55,7 +55,7 @@ export async function live(fs,r,rest=async()=>{}){ const {R,world,P}=fs,G=R.G,gl
   // It is baked and drawn the same way at any hour, by the programs of the day
   const day=(f,mineIs)=>(...a)=>{ if(!R.time||!A||!mineIs(...a)) return f(...a); const t=R.time; R.time=0; try{ return f(...a); }finally{ R.time=t; } }; R.frame=day(R.frame,()=>R.area===A);
   // The eye opens wider here than it does by day, and not so wide as it does in the rest of the night. It takes nine seconds from the one to the other (as in dusk.js), so that nothing happens at the middle of a way. used: how far it has got used to this place
-  let used=0; { const usual=R.meter; R.meter=(X,p,wet)=>{ const u=usual(X,p,wet); if(!A||!used) return u; const v=Math.min(5.2,Math.max(1.75,1.28*Math.pow(R.lum(X,p),-.21)))*(wet?1.12:1); return u*Math.pow(v/u,smooth(0,1,used)); }; }
+  let used=0; { const usual=R.meter; R.meter=(X,p,wet)=>{ const u=usual(X,p,wet); if(!A||!used) return u; const v=Math.min(6.4,Math.max(1.75,1.226*Math.pow(R.lum(X,p),-.235)))*(wet?1.12:1); return u*Math.pow(v/u,smooth(0,1,used)); }; }
   // What branch v5 does with every place, and this one has no part in: to draw the night once unseen before it comes, and to let a dark way lead from night into day
   let shut=false; { const rehearse=R.rehearse,tick=fs.dusk?.tick; if(rehearse) R.rehearse=p=>R.area===A?undefined:rehearse(p); if(tick) fs.dusk.tick=(p,dt)=>{ shut=!here(); try{ return tick(p,dt); }finally{ shut=false; } }; }
   const ready=R.isReady; R.isReady=X=>X===A?!A.dirty&&!!A.captured:ready(X); fs.dusk?.have?.add(name);
