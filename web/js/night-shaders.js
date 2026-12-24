@@ -47,9 +47,9 @@ if(!outd&&(vLm.x<0.||vNt.r>.5)){vec3 s=sunlight(bP,N);if(s.b>0.)L+=s*veil(bP);}
   ['sunAt(q,.006+.0035*max(0.,p.y+1.))','sunAt(q,.020+.007*max(0.,p.y+1.))'],['sunAt(vec3(q.x,min(q.y,-1e-4),q.z),.006+.004*t)','sunAt(vec3(q.x,min(q.y,-1e-4),q.z),.014+.012*t)'],
   ['er*=clamp(dot(ind,vec3(.33))*2.2,0.15,1.);','er=min(er*mix(clamp(dot(ind,vec3(.33))*2.2,.15,1.),clamp(dot(ind,vec3(.33))*16.,.70,1.),nT),vec3(mix(99.,1.2,nT)));'],
   // the dark has edges: what is polished or wet throws the little light there is toward the eye when one looks along it. Rails and pipes on the side of the moon, damp floors into the distance, and a thin line where the water stands against a wall
-  [/ float al=dist;/,` if(nT>0.&&uFull==0&&uEnvK>=0.&&!outd){float cs=abs(dot(N,V));vec3 li=ind+gS*2.;li/=1.+dot(li,vec3(83.));
-  if(mat==13||mat==4||mat==5||mat==7){float up=smoothstep(-.35,.9,dot(N,normalize(vec3(SUN.x,.62,SUN.z)))),e=pow(1.-cs,1.7);c+=li*nT*(.10+.45*up+1.5*up*e+.35*e);}
-  else if(N.y>.7){float e=pow(1.-cs,3.);c+=li*nT*e*(mat==0||mat==16?1.3:.7);}
+  [/ float al=dist;/,` if(nT>0.&&uFull==0&&uEnvK>=0.&&!outd){int wm=int(vM.x+.5);if(wm>=512)wm-=512;bool between=wm>=256;/* nothing of it in the ways: their other half may belong to a place that is drawn as by day */float cs=abs(dot(N,V));vec3 li=ind+gS*2.;li/=1.+dot(li,vec3(83.));
+  if(!between&&(mat==13||mat==4||mat==5||mat==7)){float up=smoothstep(-.35,.9,dot(N,normalize(vec3(SUN.x,.62,SUN.z)))),e=pow(1.-cs,1.7);c+=li*nT*(.10+.45*up+1.5*up*e+.35*e);}
+  else if(!between&&N.y>.7){float e=pow(1.-cs,3.);c+=li*nT*e*(mat==0||mat==16?1.3:.7);}
   if(abs(N.y)<.6&&vP.y>-.03&&vP.y<.05){float w=.007+fw.y*.6+dist*.0009;c+=(li*2.2+vec3(.0010,.0013,.0017))*nT*exp(-vP.y*vP.y/(w*w));}}
  float al=dist;`],
   [/if\(uEnvK<0\.\)al=.*?;/,'if(uEnvK<0.)al=dot(alb*(1.-met)*uG3*own+tube,vec3(.337));'],
