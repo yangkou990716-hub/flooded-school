@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>淹水的學校・一排同樣的門（測試）</title>
+<meta name="claude:search" content="Test build of one new place in a first person walk through a flooded Taiwanese school: a corridor of identical classroom doors at night, ankle-deep still water, a few ceiling tubes with long dark gaps between them. Real time 3D, mouse, keyboard and touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+html,body{margin:0;height:100%;background:#0b0f0d;overflow:hidden;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:default}
+#veil,#cover,#hint{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;font:16px/1.8 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+#veil,#cover{background:#0b0f0d;color:#9fb3a8;transition:opacity 1.5s;padding:24px;text-align:center}#veil[hidden],#meter[hidden],#to[hidden]{display:none}
+#hint{place-items:end center;padding-bottom:9vh;color:#fff;text-shadow:0 1px 6px #0009;opacity:0;transition:opacity 1.6s;box-sizing:border-box}
+#meter{position:fixed;left:10px;top:10px;margin:0;color:#fff;background:#0008;padding:6px 10px;font:13px/1.5 ui-monospace,monospace;white-space:pre;pointer-events:none}
+#menu{position:fixed;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));font:14px/1.4 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;text-align:right;opacity:.75}
+#menu button{display:block;margin:0 0 4px auto;min-width:44px;min-height:44px;padding:0 14px;border:0;background:#0009;color:#dfe8e2;font:inherit;cursor:pointer;touch-action:manipulation}#menu button:focus-visible{outline:2px solid #9fd0bd}#menu button:hover{background:#000c}
+</style></head><body><canvas id="view" tabindex="0" aria-label="淹水的學校，第一人稱"></canvas><div id="veil">水正在靜下來</div><div id="cover">正在打開走廊</div><div id="hint"></div><pre id="meter" hidden></pre>
+<div id="menu"><button id="open" type="button" aria-expanded="false" aria-controls="to">跳到</button><div id="to" hidden></div></div>
+<script type="module">
+// For trying out the corridor of doors before it is merged: the school as it is on this branch, told to load the place (as ?with=nightdoors would), and a start inside it. Not part of the game.
+const get=URLSearchParams.prototype.get; URLSearchParams.prototype.get=function(k){ return get.call(this,k)??(k==='with'?'nightdoors':null); };
+const $=id=>document.getElementById(id),F=-.09,SPOT={'0 公尺':[1,.24,-24,-1.57,-.08],'24 公尺':[24,F,-23.6,-1.4,-.06],'40 公尺':[40,F,-24,-1.6,-.14],'72 公尺':[72.4,F,-24.5,-2.05,-.06],'88 公尺':[88.4,F,-24.3,-1.9,-.08],'104 公尺':[104.5,F,-24,-1.57,-.04]};
+await import('./js/main.js'); const go=([x,y,z,yaw,pitch])=>{ const {world,P}=window.__fs; world.put('nightdoors',P,[x,y,z]); P.swim=0; P.yaw=yaw; P.pitch=pitch; };
+// a hash such as #at=40,-.09,-24,-1.6 starts there; #fps shows the frame rate. Keys 1 to 6 are the places of the menu, 0 the frame rate
+const fps=()=>{ location.hash=location.hash==='#fps'?'#':'#fps'; },first=()=>{ const m=/at=([-\d.,]+)/.exec(location.hash); return m?m[1].split(',').map(Number):SPOT['0 公尺']; },show=on=>{ $('to').hidden=!on; $('open').setAttribute('aria-expanded',on); };
+const item=(t,f)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=t; b.onclick=()=>{ f(); show(false); $('view').focus(); }; $('to').append(b); }; for(const n in SPOT) item(n,()=>go(SPOT[n])); item('幀數',fps); $('open').onclick=()=>show($('to').hidden);
+const wait=setInterval(()=>{ const fs=window.__fs,A=fs?.R.areas.nightdoors; if(!A||!fs.world.bodies.list.some(b=>b.area==='nightdoors')) return; clearInterval(wait); setTimeout(()=>{ fs.R.ready(A,true); go(first()); addEventListener('keydown',e=>{ const n='123456'.indexOf(e.key); if(n>=0) go(Object.values(SPOT)[n]); if(e.key==='0') fps(); }); $('cover').style.opacity=0; setTimeout(()=>$('cover').remove(),1600); window.__in=true; },50); },100);
+</script></body></html>
