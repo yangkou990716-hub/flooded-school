@@ -15,18 +15,19 @@ export function makePlayer(world,o={}){
   const at=(x,y,z,i,r)=>world.q.in(x+Math.cos(i*.2618)*r,y,z+Math.sin(i*.2618)*r), three=(a,b)=>b-a>1?[0,1,2,3,4,5,6].map(i=>i?a+(b-a)*i/6:a+.03):[a+.03,a+(b-a)/4,(a+b)/2,b-(b-a)/4,b];
   const free=(x,a,b,z,L)=>three(a,b).every(y=>{ for(const r of L) for(let i=0;i<24;i++) if(!at(x,y,z,i,r)) return false; return true; });
   const astride=(x,a,b,z)=>three(a,b).some(y=>{ for(let i=0;i<24;i++) if(at(x,y,z,i,.235)) for(let r=.04;r<.21;r+=.033) if(!at(x,y,z,i,r)) return true; return false; });
-  // a hop only sets one down on what goes on for a foot's length behind its edge, square to it: never on a rail
-  const broad=(x,z,g)=>{ let a=0,b=0; for(let i=0;i<24;i++) if(!at(x,g-.04,z,i,.34)){ a+=Math.cos(i*.2618); b+=Math.sin(i*.2618); } const l=Math.hypot(a,b); return l>.5&&[.34,.40].every(r=>Math.abs(world.q.floor(x+a/l*r,z+b/l*r,g+.05)-g)<.05); };
   // the nearest spot, a foot away at most, where nothing touches the body, and never on the other side of what is between. stuck: also when there is only a wall that leans and touches by a hair, or a corner; otherwise nothing is wrong with those
   const ease=(p,stuck)=>{ const u=P.swim>.5?P.eye-.62:0,v=P.eye+(P.swim>.5?.13:.12),[x,y,z]=p; if(!(stuck?blocked(x,y+u,y+v,z)||!free(x,y+u,y+v,z,[.1,.195]):astride(x,y+u,y+v,z))) return null;
     for(let r=.03;r<.34;r+=.03) for(let i=0;i<24;i++) for(const h of [0,.04,.1]){ const c=Math.cos(i*.2618),s=Math.sin(i*.2618),t=[x+c*r,y+h,z+s*r]; if(blocked(t[0],t[1]+u,t[1]+v,t[2])||!free(t[0],t[1]+u,t[1]+v,t[2],[.1,.2])) continue; let open=true; for(let d=.015;d<r&&open;d+=.015) open=three(u,v).every(e=>world.q.in(x+c*d,y+h+e,z+s*d)); if(open) return t; } return null; };
   // carried to the same spot of another place, turned by a and lifted by dy, without losing a step
   P.carry=(f,a,dy)=>{ trail.length=0; const c=Math.cos(a),s=Math.sin(a),mv=p=>{ const q=f([p[0],p[2]]); return [q[0],p[1]+dy,q[1]]; }; P.p=mv(P.p); last=mv(last); pin=mv(pin); legs=legs.map(mv); P.camY+=dy; P.v=[P.v[0]*c-P.v[2]*s,P.v[1],P.v[0]*s+P.v[2]*c]; P.yaw-=a; drift=[drift[0]*c-drift[2]*s,drift[1],drift[0]*s+drift[2]*c]; if(hop) hop.y+=dy; if(P.cam) P.cam=mv(P.cam); if(eye) eye=mv(eye); };
-  // a hop: the feet leave the floor by a foot and come down again. The body that walks, bumps and climbs stays on the floor below them, so a hop gets nobody anywhere that walking does not; it only needs no push to go up onto what can be climbed
-  P.settle=()=>{ hop=null; quick=false; ask=thud=0; P.p[1]-=air; air=P.air=0; }; P.air=0; const HOP=.30;
+  // a hop: the feet leave the floor by a foot and come down again. The body that walks, bumps and climbs stays on the floor below them, so a hop gets nobody anywhere that walking does not
+  P.settle=up=>{ hop=null; quick=false; ask=thud=0; if(!up) P.p[1]-=air; air=P.air=0; }; P.air=0; const HOP=.30;
+  // Space against something: would one who only walks, from here, pushing the same way, be up on it within half a second? Then one is up there now, on that same spot, and on nothing else
+  let twin=null; P.be=(o,h)=>{ P.p=[...o.p]; P.v=[...o.v]; P.yaw=o.yaw; P.climb=o.climb; P.ground=true; P.swim=o.swim; P.rise=0; P.camY=P.p[1]+P.eye; P.cam=[P.p[0],P.camY,P.p[2]]; hoist=h; jam=look=0; eye=null; trail.length=0; last=[...P.p]; pin=[...P.p]; tried.fill(0); };
+  const foresee=inp=>{ if(hop.t<hop.wait) return null; hop.wait=hop.t+.05; twin??=makePlayer({get q(){ return world.q; },level:p=>world.level?world.level(p):0,water:{push(){}}},{p:P.p,yaw:P.yaw,pitch:0}); twin.be(P,hoist); const I={x:inp.x,z:inp.z,run:inp.run,lx:0,ly:0,up:false,down:false}; for(let i=0;i<15;i++){ twin.update(1/30,I); if(twin.up) return twin.up[1]<=hop.y+.80?twin.up:null; } return null; };
   P.depth=()=>Math.max(0,-P.p[1]);
   P.update=(dt,inp)=>{
-    if(air){ P.p[1]-=air; if(hop) P.ground=hop.ground; } const b0=[...P.p]; P.events.length=0; P.yaw-=inp.lx; P.pitch=Math.max(-1.5,Math.min(1.5,P.pitch-inp.ly));
+    if(air){ P.p[1]-=air; if(hop) P.ground=hop.ground; } P.up=null; const b0=[...P.p]; P.events.length=0; P.yaw-=inp.lx; P.pitch=Math.max(-1.5,Math.min(1.5,P.pitch-inp.ly));
     const lvl=world.level?world.level(P.p):0, full=lvl>1; P.lvl=lvl; const imm=Math.max(0,lvl-P.p[1]), deep=Math.min(1,Math.max(0,(imm-1.12)/.22)); P.swim+=(deep-P.swim)*Math.min(1,dt*4); const swimming=imm>1.24;
     let mx=inp.x,mz=inp.z; const l=Math.hypot(mx,mz); if(l>1){ mx/=l; mz/=l; }
     const drag=Math.min(1,imm/1.15), top=(swimming?1.25:2.05*(1-.60*drag))*(inp.run?1.55-.25*drag:1);
@@ -38,7 +39,7 @@ export function makePlayer(world,o={}){
     } else { P.v[1]-=9.8*dt*(1-.72*drag); P.v[1]*=1-Math.min(.9,drag*2.2*dt); }
     const k=swimming?1.9:P.ground?(9-6.2*drag):1.4; for(const i of [0,2]) P.v[i]+=(w[i]-P.v[i])*Math.min(1,dt*k);
     // body box: upright on land, short when afloat
-    const dry=P.swim<.3&&!swimming&&!full&&!P.climb; ask=dry?inp.hop?.12:Math.max(0,ask-dt):0; if(ask&&!hop&&P.ground&&dry){ const h=HOP*(1-imm/.85); ask=0; if(h>.05){ hop={t:0,T:.5*Math.sqrt(h/HOP),h,y:P.p[1]}; if(imm>.02) for(const s of [-1,1]) push(P.p[0]+S[0]*.1*s,P.p[2]+S[2]*.1*s,.13,-.03*Math.min(1,imm/.3)); } }
+    const dry=P.swim<.3&&!swimming&&!full&&!P.climb; ask=dry?inp.hop?.12:Math.max(0,ask-dt):0; if(ask&&!hop&&P.ground&&dry){ const h=HOP*(1-imm/.85); ask=0; if(h>.05){ hop={t:0,T:.5*Math.sqrt(h/HOP),h,y:P.p[1],wait:0}; if(imm>.02) for(const s of [-1,1]) push(P.p[0]+S[0]*.1*s,P.p[2]+S[2]*.1*s,.13,-.03*Math.min(1,imm/.3)); } }
     const box=()=>{ const s=P.swim>.5; return s?[P.p[1]+P.eye-.62,P.p[1]+P.eye+.13]:[P.p[1],P.p[1]+P.eye+.12]; };
     for(const i of [0,2]){ const d=P.v[i]*dt; if(!d) continue; const q=[...P.p]; q[i]+=d; const [a,b]=box(); let hit=blocked(q[0],a,b,q[2]);
       if(!hit) for(let n=Math.ceil(Math.abs(d)/.03),s=1;s<n;s++){ const m=[...P.p]; m[i]+=d*s/n; if(blocked(m[0],a,b,m[2])){ hit=true; q[i]=m[i]; break; } } // a rail is thinner than a step: without this look in between, half a body went into it and stayed there
@@ -47,11 +48,10 @@ export function makePlayer(world,o={}){
             const top=under(q[0],q[2],b); if(top<-.9&&top>P.p[1]&&!blocked(q[0],top+.01,top+P.eye+.12,q[2])&&headY<.2){ P.p[1]=top; P.p[i]=q[i]; continue; }
             // and the head goes down a hand's breadth under a low lintel, never into it: what hangs lower than that has to be dived under
             let dn=0; for(let h=.03;h<=.24;h+=.03) if(!blocked(q[0],a-h,b-h,q[2])&&!blocked(P.p[0],a-h,b-h,P.p[2])){ dn=h; break; } if(dn){ P.p[i]=q[i]; P.p[1]-=dn; if(P.v[1]>0) P.v[1]=0; continue; } } }
-      // which way round it there is, sideways, and how far
-      const j=2-i,k=Math.min(.03,Math.abs(d)*.9); let go=0,far=9; for(let o=.05;o<=.45&&!go;o+=.05) for(const g of [1,-1]){ const t=[...q]; t[j]+=g*o; const m=[...P.p]; m[j]+=g*k; if(!blocked(t[0],a,b,t[2])&&!blocked(m[0],a,b,m[2])){ go=g; far=o; break; } }
       if(!P.climb&&(mx||mz)&&Math.abs(w[i])>.35*top&&(P.swim<=.5||headY>-.45)){ // a ledge up to the waist can be climbed, on land or out of the water, there only by one who is up at the surface
-        hoist+=dt; const leap=hop&&P.ground&&P.p[1]>hop.y-.25&&far>.25; /* not in a fall, nor at a corner that one who walks is led round */ if(hoist>.28||leap){ const base=P.swim>.5?P.p[1]+P.eye-.62:P.p[1],Y=P.swim>.5?.62:P.p[1]+.80,fx=P.p[0]+(i===0?Math.sign(d)*.3:0),fz=P.p[2]+(i===2?Math.sign(d)*.3:0),g=under(fx,fz,Y); if(g>base+.1&&g<=Y&&(!leap||g<=hop.y+.80&&broad(P.p[0],P.p[2],g))&&!blocked(fx,g+.01,g+P.eye+.12,fz)&&free(fx,g+.01,g+P.eye+.12,fz,[.1,.195])&&open(P.p[0],P.p[1]+P.eye,g+P.eye,P.p[2])){ P.p=[fx,g,fz]; P.v=leap?[P.v[0]*.8,0,P.v[2]*.8]:[0,0,0]; P.swim=0; P.ground=true; P.rise=1; hoist=0; quick=!!leap; hop=null; if(leap) thud=.3; else ev('land',{v:1.2}); break; } } }
-      if(go&&Math.abs(d)>.002) P.p[j]+=go*k; // caught on a door jamb or a corner: ease round it instead of stopping dead
+        hoist+=dt; const lift=hop?foresee(inp):null; if(lift){ P.p=lift; P.v=[P.v[0]*.8,0,P.v[2]*.8]; P.swim=0; P.ground=true; P.rise=1; hoist=0; quick=true; hop=null; thud=.3; break; } if(hoist>.28){ const base=P.swim>.5?P.p[1]+P.eye-.62:P.p[1],Y=P.swim>.5?.62:P.p[1]+.80,fx=P.p[0]+(i===0?Math.sign(d)*.3:0),fz=P.p[2]+(i===2?Math.sign(d)*.3:0),g=under(fx,fz,Y); if(g>base+.1&&g<=Y&&!blocked(fx,g+.01,g+P.eye+.12,fz)&&free(fx,g+.01,g+P.eye+.12,fz,[.1,.195])&&open(P.p[0],P.p[1]+P.eye,g+P.eye,P.p[2])){ P.p=[fx,g,fz]; P.up=[fx,g,fz]; P.v=[0,0,0]; P.swim=0; P.ground=true; P.rise=1; hoist=0; if(hop) P.settle(true); ev('land',{v:1.2}); break; } } }
+      { // caught on a door jamb or a corner: ease round it instead of stopping dead
+        const j=2-i,k=Math.min(.03,Math.abs(d)*.9); let go=0; for(let o=.05;o<=.45&&!go;o+=.05) for(const g of [1,-1]){ const t=[...q]; t[j]+=g*o; const m=[...P.p]; m[j]+=g*k; if(!blocked(t[0],a,b,t[2])&&!blocked(m[0],a,b,m[2])){ go=g; break; } } if(go&&Math.abs(d)>.002) P.p[j]+=go*k; }
       P.v[i]*=.6; if(Math.abs(P.v[i])<.05) P.v[i]=0; }
     { const d=P.v[1]*dt,[a,b]=box(); if(d<0){ const g=under(P.p[0],P.p[2],a+.2); if(g>a+d-1e-6){ const off=a-P.p[1]; const vy=P.v[1]; P.p[1]=g-off; if(!P.ground&&vy<-2.2) ev('land',{v:-vy}); P.v[1]=0; P.ground=P.swim<=.5; } else { P.p[1]+=d; P.ground=false; } }
       else { if(!blocked(P.p[0],a+d,b+d,P.p[2])) P.p[1]+=d; else P.v[1]=Math.min(0,P.v[1]); }
