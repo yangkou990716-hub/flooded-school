@@ -15,15 +15,16 @@ const head=t=>swap(t,[[/const vec3 SUN=vec3\([^)]*\),SUNC=vec3\([^)]*\),SIG=(vec
   [/const float RSUN=[\d.]+,TSUN=[\d.]+,/,`const float RSUN=${RS.toFixed(6)},TSUN=${TS.toFixed(6)},`],[/vec3 skyCol\(vec3 d\)\{.*?return c;\}/,()=>SKY]]);
 export const HEAD=head(S.HEAD), nightOf=t=>t.replace(S.HEAD,()=>HEAD);
 // the light on the walls: four numbers a spot, each the cube root of one kind of light. uT: how far the night has come; 1 but for the few seconds in which it takes over
-const KINDS=`uniform sampler3D uNP;uniform float uT;uniform vec3 uG0,uG1,uG2,uG3;vec3 kinds(vec4 g,float sp){g*=g*g;return uG0*g.r+uG1*g.g+uG2*g.b+uG3*(g.a*sp);}
+// nightAt: in the stairwell the deep looks the same by day and by night, and the night only comes in above it, over uDeepT metres
+const KINDS=`uniform sampler3D uNP;uniform float uT;uniform vec2 uDeepT;float nightAt(float y){return uDeepT.x<0.?uT*smoothstep(uDeepT.x,uDeepT.y,y):uT;}uniform vec3 uG0,uG1,uG2,uG3;vec3 kinds(vec4 g,float sp){g*=g*g;return uG0*g.r+uG1*g.g+uG2*g.b+uG3*(g.a*sp);}
 `;
-const light=t=>swap(t,[[/uniform float uDim;uniform sampler3D uLamp3;/,m=>KINDS+m],[/vec3 probe\(vec3 p\)\{.*?\}\n/,()=>`vec3 probe(vec3 p){vec3 g=(p+vec3(0.,uLv,0.)-uPrO.xyz)/uPrO.w;g=(g+.5)/uPrS;vec3 c=kinds(textureLod(uNP,g,0.),uDim);if(uT<1.){float l=textureLod(uLamp3,g,0.).r;c=mix(textureLod(uProbe,g,0.).rgb+LAMPC*(l*l*l),c,uT);}return c;}\n`]]);
+const light=t=>swap(t,[[/uniform float uDim;uniform sampler3D uLamp3;/,m=>KINDS+m],[/vec3 probe\(vec3 p\)\{.*?\}\n/,()=>`vec3 probe(vec3 p){vec3 g=(p+vec3(0.,uLv,0.)-uPrO.xyz)/uPrO.w;g=(g+.5)/uPrS;vec3 c=kinds(textureLod(uNP,g,0.),uDim);float t=nightAt(p.y);if(t<1.){float l=textureLod(uLamp3,g,0.).r;c=mix(textureLod(uProbe,g,0.).rgb+LAMPC*(l*l*l),c,t);}return c;}\n`]]);
 export const VS=swap(nightOf(S.VS),[['layout(location=5)in vec2 aM;','layout(location=5)in vec2 aM;\n#ifndef INST\nlayout(location=9)in vec4 aNt;\n#endif\nout vec4 vNt;'],['vV=0.;vP=aP;','vV=0.;vNt=vec4(1.);\n#ifndef INST\nvNt=aNt;\n#endif\nvP=aP;']]);
-export const FS=swap(light(nightOf(S.FS)),[['flat in float vV;out vec4 o;','flat in float vV;in vec4 vNt;out vec4 o;uniform sampler2D uNL;uniform float uDD;\n'+GHOST+'// thin cloud before the moon: no two spots of a wall get the same of it\nfloat veil(vec3 p){vec3 u=normalize(cross(SUN,vec3(0.,1.,0.))),v=cross(u,SUN);vec2 q=vec2(dot(p,u),dot(p,v));return mix(.28,1.15,smoothstep(.25,.72,vn(q*.27+3.1)*.62+vn(q*.83+9.7)*.38));}'],
+export const FS=swap(light(nightOf(S.FS)),[['flat in float vV;out vec4 o;','flat in float vV;in vec4 vNt;out vec4 o;uniform sampler2D uNL;uniform float uDD;float nT;\n'+GHOST+'// thin cloud before the moon: no two spots of a wall get the same of it\nfloat veil(vec3 p){vec3 u=normalize(cross(SUN,vec3(0.,1.,0.))),v=cross(u,SUN);vec2 q=vec2(dot(p,u),dot(p,v));return mix(.28,1.15,smoothstep(.25,.72,vn(q*.27+3.1)*.62+vn(q*.83+9.7)*.38));}'],
   // what glows by itself: a tube as brightly as it burns tonight; a pane the day shone through is only dark glass
   [/if\(tint>\.99\)\{tube=emi\*1\.15;emi\*=min\(uDim\*1\.15,1\.6\);\}/,`
 #ifndef INST
-if(tint<.9)emi*=mix(1.,.0006,uT);else if(tint>.99){float k=min(uDD*1.15,1.6),q=vNt.g*2.;if(vNt.a>.5){tube=emi*q;emi*=mix(k,q*uDim,uT);}else emi*=mix(k,q,uT);}else emi*=vNt.g*2.;
+if(tint<.9)emi*=mix(1.,.0006,nT);else if(tint>.99){float k=min(uDD*1.15,1.6),q=vNt.g*2.;if(vNt.a>.5){tube=emi*q;emi*=mix(k,q*uDim,nT);}else emi*=mix(k,q,nT);}else emi*=vNt.g*2.;
 #else
 if(tint>.69&&tint<.79){vec2 q=clamp(vUv,0.,1.)-.5;emi=tint<.71?mix(vec3(9.,3.6,.8),vec3(3.2,1.,.25),clamp(vUv.y,0.,1.))*smoothstep(.5,.2,abs(q.x)*(1.+1.6*max(q.y,0.))):tint<.72?vec3(9.,6.6,3.6):tint<.74?vec3(.74,.80,.90)*(1.08-.5*dot(q,q))*(.97+.03*step(.02,fract(vUv.x*4.))):tint<.76?vec3(.75,1.25,2.3)*(1.1-1.2*dot(q,q)):vec3(6.,.30,.10);tube=emi;}else if(tint<.9)emi*=.004;if(tint>.986){tube=emi;emi*=uDim;}
 #endif
@@ -33,9 +34,9 @@ if(tint>.69&&tint<.79){vec2 q=clamp(vUv,0.,1.)-.5;emi=tint<.71?mix(vec3(9.,3.6,.
 ind=vC;
 #else
 {vec4 g=vLm.x>=0.?textureLod(uNL,vLm,0.):vNt;if(uGhL.w>0.&&dot(uGhL.xyz-bP,uGhL.xyz-bP)<36.)g.a*=pow(1.-.94*absent(bP),.3333);own=g.a*g.a*g.a;ind=kinds(g,uDim);if(vLm.x<0.)ind=min(ind,kinds(textureLod(uNP,((bP-uPrO.xyz)/uPrO.w+.5)/uPrS,0.),uDim)*2.2+.0004);} // a long pipe is lit by what is near each bit of it, not by what is near its ends
-if(uT<1.){vec3 d;if(vLm.x>=0.){float l=textureLod(uLL,vLm,0.).r;d=textureLod(uLM,vLm,0.).rgb+LAMPC*(l*l*l);}else d=vC+LAMPC*(.25*max(vLm.y,0.));ind=mix(d,ind,uT);}
+if(nT<1.){vec3 d;if(vLm.x>=0.){float l=textureLod(uLL,vLm,0.).r;d=textureLod(uLM,vLm,0.).rgb+LAMPC*(l*l*l);}else d=vC+LAMPC*(.25*max(vLm.y,0.));ind=mix(d,ind,nT);}
 #endif
-vec3 L=ind+mix(vec3(.0005,.0007,.0009),vec3(.00010,.00014,.00020),uT);`],
+vec3 L=ind+mix(vec3(.0005,.0007,.0009),vec3(.00010,.00014,.00020),nT);`],
   ['if(!outd&&!shade){L+=sunlight(bP,N);}',`
 #ifdef INST
 if(!outd){vec3 s=sunlight(bP,N);if(s.b>0.)L+=s*veil(bP);}
@@ -44,8 +45,9 @@ if(!outd&&(vLm.x<0.||vNt.r>.5)){vec3 s=sunlight(bP,N);if(s.b>0.)L+=s*veil(bP);}
 #endif
 `],
   ['sunAt(q,.006+.0035*max(0.,p.y+1.))','sunAt(q,.020+.007*max(0.,p.y+1.))'],['sunAt(vec3(q.x,min(q.y,-1e-4),q.z),.006+.004*t)','sunAt(vec3(q.x,min(q.y,-1e-4),q.z),.014+.012*t)'],
-  ['er*=clamp(dot(ind,vec3(.33))*2.2,0.15,1.);','er=min(er*mix(clamp(dot(ind,vec3(.33))*2.2,.15,1.),clamp(dot(ind,vec3(.33))*16.,.22,1.),uT),vec3(mix(99.,1.2,uT)));'],
+  ['er*=clamp(dot(ind,vec3(.33))*2.2,0.15,1.);','er=min(er*mix(clamp(dot(ind,vec3(.33))*2.2,.15,1.),clamp(dot(ind,vec3(.33))*16.,.22,1.),nT),vec3(mix(99.,1.2,nT)));'],
   [/if\(uEnvK<0\.\)al=.*?;/,'if(uEnvK<0.)al=dot(alb*(1.-met)*uG3*own+tube,vec3(.337));'],
+  ['void main(){','void main(){nT=nightAt(vP.y);'],
 ]);
 // the sky: a moon with its seas, thin cloud where it shines through, a few stars; the hills are a shade, the water outside is black and carries the moon to the sill
 export const SKYMAP=swap(nightOf(S.SKYMAP),[[/vec3 painted\(vec3 d\)\{[\s\S]*?\n return c;\}/,()=>`vec3 painted(vec3 d){vec3 c=skyCol(d);float g=max(0.,dot(d,SUN));if(d.y>.004){vec2 p=d.xz/(d.y+.16)*.9+vec2(7.1,2.4);float f=fbm(p*vec2(.8,2.6)+fbm(p*.7)*1.4);float k=smoothstep(.44,.80,f)*smoothstep(.0,.10,d.y);c=mix(c,c*.62+vec3(.75,.86,1.)*(pow(g,14.)*.0058+pow(g,110.)*.036),k*.8);}

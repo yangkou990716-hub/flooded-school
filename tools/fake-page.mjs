@@ -1,0 +1,3 @@
+// The same way in as page.mjs, for tools that only call evaluate: the page in the pretended browser of fake.mjs instead of a real one. NIGHT=1: at night
+export async function open(o={}){ const {open}=await import('./fake.mjs'),g=await open({w:64,h:36,search:o.with?'?with='+o.with:''}); globalThis.__fs=g.fs; if(process.env.NIGHT){ while(!g.fs.dusk.ready()&&!g.errs.length){ g.fs.dusk.make(); await new Promise(r=>setTimeout(r,5)); } window.__night(1); console.log('night in',Object.values(g.fs.R.areas).filter(A=>A.nt).length,'of',Object.keys(g.fs.R.areas).length,'places'); }
+  const at=new URL('../web/js/',import.meta.url).href; return {g,pg:{evaluate:(f,a)=>(0,eval)('('+f.toString().replaceAll("import('./js/","import('"+at)+')')(a)},close:async()=>{}}; }

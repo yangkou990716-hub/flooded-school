@@ -1,5 +1,5 @@
 // node tools/walk.mjs [minutes] [with] : walks through every way on of every place, out into the next one, then wanders about for so many minutes. Nothing may fail
-import {open} from './page.mjs'; const [,,min='10',w]=process.argv,{pg,close}=await open({with:w});
+const {open}=await import(process.env.FAKE?'./fake-page.mjs':'./page.mjs'); /* FAKE=1: without Chrome, see fake-page.mjs; NIGHT=1 as well: at night */ const [,,min='10',w]=process.argv,{pg,close}=await open({with:w});
 const r=await pg.evaluate(async mins=>{ const {CON}=await import('./js/kit.js'),{P,world:w,R}=__fs,log=[],DT=1/30,inp={x:0,z:0,lx:0,ly:0,up:false,down:false,run:false}; const tick=()=>{ P.update(DT,inp); w.bump(P,inp.z); w.update(DT,P); P.events.length=0; w.events.length=0; }; let passed=0,out=0; const lost=()=>!P.p.every(Number.isFinite)||!w.q.in(...P.cam);
   const to=(x,u,v,o={})=>{ const c=Math.cos(x.yaw),s=Math.sin(x.yaw),X=x.p[0]+u*c-v*s,Z=x.p[1]+u*s+v*c,dx=X-P.p[0],dz=Z-P.p[2]; P.yaw=Math.atan2(-dx,-dz); inp.z=1; return Math.hypot(dx,dz); };
   const deep=(x)=>{ const c=Math.cos(x.yaw),s=Math.sin(x.yaw),u=(P.p[0]-x.p[0])*c+(P.p[2]-x.p[1])*s; const want=x.kind!=='dive'?null:u>1.0&&u<8.2?(u>1.7&&u<7.5||u<=1.7&&inp.go>0||u>=7.5&&inp.go<0?-1.2:.1):.1; P.pitch=0; inp.down=want!==null&&P.cam[1]>want+.1&&P.swim>.3; inp.up=want!==null&&P.cam[1]<want-.1; };

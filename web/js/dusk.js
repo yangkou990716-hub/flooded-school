@@ -18,29 +18,28 @@ export function makeDusk(R,world,prepare){ const D={have:new Set()},B=world.bodi
   // everything loose is lit by hand and has to be told
   const relight=()=>{ for(const n in R.areas) B.changed.add(n); world.again?.('main',true); world.well?.relight?.(); };
   // for the tools and for trying things out: at once, wherever one stands
-  D.now=t=>{ t=t?1:0; if(t) while(!R.nightPrograms()); reset(); R.mix=1; R.eye=t; if(R.time===t) return; R.time=t; for(const n in R.areas) if(!t||D.have.has(n)) D.turn(n,t); relight(); D.since=0; D.next=long(); D.armed=false; };
+  D.now=t=>{ t=t?1:0; if(t) while(!R.nightPrograms()); reset(); R.mix=1; R.eye=t; if(R.time===t&&all().every(n=>R.areas[n].nt===t)) return; R.time=t; for(const n in R.areas) if(!t||D.have.has(n)) D.turn(n,t); relight(); D.since=0; D.next=long(); D.armed=false; };
 
   // ---- how it turns. Nobody is meant to notice, so there is nothing to see, to hear or to feel: only where day and night look alike does the one take the other's place, and what little is different there goes over slowly
-  const WELL='stairwell',DEEP=-18,STAY=45,OVER=40,long=()=>(16+10*Math.random())*60,smooth=(a,b,x)=>{ x=Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*(3-2*x); };
-  Object.assign(D,{since:0,next:long(),low:0,armed:true,turns:[],state:'rest',cand:null,busy:false}); let queue=[],T=0,step=0,to=0,from=null,tell=0;
+  const WELL='stairwell',DEEP=-19.5,STAY=45,long=()=>(16+10*Math.random())*60,smooth=(a,b,x)=>{ x=Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*(3-2*x); };
+  Object.assign(D,{since:0,next:long(),low:0,armed:true,turns:[],state:'rest',cand:null,busy:false}); let queue=[],to=0,from=null;
   const reset=()=>{ D.state='rest'; D.cand=null; queue=[]; R.hold=false; world.fate=null; D.low=0; };
   const all=()=>Object.keys(R.areas), ready=()=>D.set&&all().every(n=>D.have.has(n)), night=()=>R.time; D.ready=ready;
   const settled=A=>!A.dirty&&(A.captured||!!A.D.full);
   const rest=(t,first)=>{ queue=all().filter(n=>R.areas[n].nt!==t&&n!==world.here).sort((a,b)=>(b===first)-(a===first)); R.first=first||null; D.state='rest'; D.since=0; D.next=long(); D.low=0; D.armed=false; D.cand=null; R.hold=false; world.fate=null; D.turns.push([t,world.here]); };
   // the small ways without any light: how far one is past the corner's middle, below nothing on this side
   const dark=P=>{ for(const x of R.areas[world.here]?.m.exits||[]){ if(x.kind!=='dark'||Math.abs(P.p[1]-x.y)>.9) continue; const a=P.p[0]-x.p[0],b=P.p[2]-x.p[1],c=Math.cos(x.yaw),s=Math.sin(x.yaw),u=a*c+b*s,v=-a*s+b*c; if(u>4.2&&u<5.8&&v>-.8&&v<3.8) return {x,e:v-1.5}; } return null; };
-  D.tick=(P,dt)=>{ if(!D.set) return; const here=world.here,A=R.areas[here],y=P.cam[1]; D.since+=dt; R.eye+=Math.sign(night()-R.eye)*Math.min(Math.abs(night()-R.eye),dt/9); if(queue.length){ const n=queue.shift(); if(n!==world.here||R.areas[n].nt!==R.time) D.turn(n,R.time); }
+  D.tick=(P,dt)=>{ if(!D.set) return; if(!D.tried&&D.have.has(world.here)&&!R.hold){ D.tried=true; R.rehearse(P.cam); } const here=world.here,A=R.areas[here],y=P.cam[1]; D.since+=dt; R.eye+=Math.sign(night()-R.eye)*Math.min(Math.abs(night()-R.eye),dt/9); if(queue.length){ const n=queue.shift(); if(n!==world.here||R.areas[n].nt!==R.time) D.turn(n,R.time); }
     D.busy=!!queue.length||all().some(n=>n!==here&&!settled(R.areas[n]));
     if(D.state==='rest'){
       if(!(here===WELL&&y<-6)) D.armed=true;
-      if(here===WELL&&D.armed&&y<DEEP&&ready()&&!D.busy){ D.low+=dt; if(D.low>STAY){ D.state='well'; to=1-R.time; step=0; T=0; R.hold=true; world.fate=null; if(to){ R.mix=0; R.time=1; } } } else if(y>DEEP+3||here!==WELL) D.low=0;
+      // down there every wall looks the same by day and by night (deepK in render.js, nightAt in the shaders). Only straight up the shaft one still sees the daylight, however deep one is. So it waits until nobody looks up, and then it takes no time at all
+      if(here===WELL&&D.armed&&y<DEEP+2&&ready()&&!D.busy){ D.low+=dt; if(D.low>STAY&&y<DEEP&&P.pitch<.68-(innerWidth<innerHeight?.675:.565)){ to=1-R.time; D.state='well'; R.hold=true; world.fate=null; R.time=to; R.mix=1; world.well?.relight?.(); D.turn(WELL,to); } } else if(y>DEEP+3||here!==WELL) D.low=0;
       // now and then, when it has been the same for very long: a place with such a way is brought over beforehand, while nobody can get to it
       if(D.state==='rest'&&here!==WELL&&D.since>D.next&&ready()){ const links=Object.values(world.node().links).map(l=>l.node.area),C=D.cand; if(C&&(C===here||links.includes(C))){ D.cand=null; D.turn(C,R.time); } else if(!C&&!D.busy){ const L=all().filter(n=>n!==here&&n!==WELL&&!links.includes(n)&&(R.areas[n].m.exits||[]).some(x=>x.kind==='dark')); if(L.length){ D.cand=L[Math.floor(Math.random()*L.length)]; D.turn(D.cand,1-R.time); R.first=D.cand; } }
         else if(C&&settled(R.areas[C])){ const z=dark(P); if(z&&z.e>-1.3&&z.e<-.5){ D.state='dark'; from=here; to=1-R.time; world.fate=x=>x===z.x?C:null; } } } }
-    else if(D.state==='well'){ T+=dt; const up=smooth(-15.5,-11,y),k=Math.max(smooth(0,OVER,T),up); if((tell+=dt)>.5&&step<2&&k<1){ tell=0; world.well?.relight?.(); }
-      if(here!==WELL){ D.now(to); D.turns.push([to,here]); return; }
-      if(to){ if(step===0){ R.mix=k; if(k>=1){ step=1; world.well?.relight?.(); D.turn(WELL,1); } } else if(up>0||settled(A)){ if(!settled(A)) R.ready(A,true); rest(1); } }
-      else if(step===0){ R.mix=1-k; if(k>=1){ step=1; world.well?.relight?.(); D.turn(WELL,0); } } else if(up>0||settled(A)){ if(!settled(A)) R.ready(A,true); R.time=0; R.mix=1; world.well?.relight?.(); rest(0); } }
+    else if(D.state==='well'){ // it has happened. What is left is work: the shadows and mirrors of this place, then the rest of the school, before one is up there again
+      if(here!==WELL){ D.now(to); D.turns.push([to,here]); return; } if(y>-9||settled(A)){ if(!settled(A)) R.ready(A,true); rest(to); } }
     else { const z=dark(P),s=here===from?(z?z.e:-9):here===D.cand?(z?-z.e:9):-9, C=D.cand;
       if(s<-.5){ R.time=1-to; R.mix=1; R.hold=false; if(!z||z.e<-1.4){ D.state='rest'; world.fate=null; } }
       else if(s<.5){ R.time=1; R.hold=true; const k=smooth(-.5,.5,s); R.mix=to?k:1-k; B.changed.add(here); }
