@@ -12,5 +12,5 @@ export function patch(gl){ const S={night:0,lift:LIFT,missed:[]},src=gl.shaderSo
 // and the deepest dark is lifted more; where it is brighter it closes again, twice as fast
 const ENOUGH=16; export function opening(tint){ const O={wide:0,open:0,low:0,
   // u: the pixels, the lowest row first
-  seen(u,w,h,night){ const n=new Uint16Array(256); let all=0; for(let i=0,e=w*Math.floor(h*.66)*4;i<e;i+=4){ n[(u[i]*54+u[i+1]*183+u[i+2]*19)>>8]++; all++; } let k=0; for(let s=0;k<255&&(s+=n[k])<all*.45;k++); O.low=k; const d=ENOUGH-k; O.wide=night?Math.min(1,Math.max(0,O.wide+(d>1?Math.min(.16,d*.022):d<-3?Math.max(-.32,d*.03):0))):0; },
+  seen(u,w,h,night){ const n=new Uint16Array(256); let all=0; for(let i=0,e=w*Math.floor(h*.66)*4;i<e;i+=4){ n[(u[i]*54+u[i+1]*183+u[i+2]*19)>>8]++; all++; } if(n[0]===all) return; /* nothing at all: the picture could not be read back here, so better leave the eye as it is */ let k=0; for(let s=0;k<255&&(s+=n[k])<all*.45;k++); O.low=k; const d=ENOUGH-k; O.wide=night?Math.min(1,Math.max(0,O.wide+(d>1?Math.min(.16,d*.022):d<-3?Math.max(-.32,d*.03):0))):0; },
   tick(dt){ O.open+=(O.wide-O.open)*Math.min(1,dt*1.6); if(!O.wide&&O.open<.002) O.open=0; O.set(); }, set(){ tint.lift=[LIFT[0],LIFT[1]+2.6*O.open]; return O.k=1+1.5*O.open*tint.night; },k:1}; return O; }
