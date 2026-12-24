@@ -1,4 +1,4 @@
-# Paints data/nightdoors.jpg: eight leaves of the same classroom door, no two worn alike, the class plate at four ages, a wiped blackboard, two pieces of stained ceiling.
+# Paints data/nightdoors.jpg: eight leaves of the same classroom door, no two worn alike, the class plate at four ages, a wiped blackboard, two pieces of stained ceiling, a classroom with its lights on, the label of a fire hydrant.
 #   python3 -I tools/art/nightdoors.py <web folder>      writes data/nightdoors.jpg and js/nightdoors-print.js. Needs Pillow, numpy and OpenCV
 import sys, os, json
 import numpy as np, cv2
@@ -115,6 +115,27 @@ for i in range(2):
     for k, a in ((0., 1.), (.30, .55), (.62, .75), (1.0, .4)):
         z = n - k; mul(im, e * a * .62 * np.exp(-(z / .030) ** 2) * (z < .03), (.70, .56, .36)); mul(im, e * a * .20 * step(-.01, .16, z), (.90, .82, .66))
     q = step(1.9, 2.0, many(h, w, 13, r, .6, 5) + 1.0 * step(.2, 1.2, n)) * e; lay(im, q * .8, (186, 182, 170)); g = cv2.GaussianBlur(q, (0, 0), .9); d = np.roll(g, 1, 0) - np.roll(g, -1, 0); mul(im, np.clip(d, 0, 1) * .8, (.45, .44, .40)); put('damp%d' % i, im, 1112 + i * 412, 1150)
+
+# ---- what one door shows in the water and nowhere else: a classroom with its lights on, seen from low down, so that much of it is ceiling. Traced, coarsely
+def lit(w, h, a0, a1, b0, b1, n=4):  # the pane from a0 to a1 and from b0 to b1, in metres, b above the water
+    q = (np.arange(w * n) + .5) / n / w, 1 - (np.arange(h * n) + .5) / n / h; a, b = np.meshgrid(a0 + (a1 - a0) * q[0], b0 + (b1 - b0) * q[1]); E = np.array([-1.3, .05, 6.0]); d = np.stack([a - E[0], b - E[1], np.full_like(a, -E[2])], -1); P = np.stack([a, b, np.zeros_like(a)], -1)
+    X0, X1, Y1, Z1 = -3.4, 4.6, 2.8, -7.4; t = np.full(a.shape, 1e9); c = np.zeros(a.shape + (3,)); L = [(x, z) for z in (-1.9, -3.5, -5.0, -6.5) for x in (-1.3, .5, 2.3)]
+    def hit(ax, at, col):
+        k = (at - P[..., ax]) / np.where(np.abs(d[..., ax]) < 1e-6, 1e-6, d[..., ax]); g = (k > 1e-4) & (k < t); p = P + d * k[..., None]; t[g] = k[g]; c[g] = col(p)[g]
+    def lamp(p, r): return sum(r / (r + (p[..., 0] - x) ** 2 + (p[..., 2] - z) ** 2 + (p[..., 1] - 2.5) ** 2) for x, z in L)
+    paint = lambda k: (lambda p: np.array(k) * (.09 + .26 * lamp(p, .5))[..., None])
+    def ceil(p):
+        o = paint((.80, .80, .76))(p); o *= np.where(np.abs(((p[..., 2] + 9) % 2.45) - 1.2) < .11, .55, 1.)[..., None]
+        for x, z in L:
+            m = (np.abs(p[..., 0] - x) < .60) & (np.abs(p[..., 2] - z) < .17); o[m] = (1.05, 1.09, 1.0); m = (np.abs(p[..., 0] - x) < .66) & (np.abs(p[..., 2] - z) < .27) & ~m; o[m] *= .62
+        return o
+    def far(p):
+        o = paint((.78, .77, .70))(p); u, v = p[..., 0], p[..., 1]; m = (v > .95) & (v < 2.35) & (np.abs(u - .4) < 2.9); f = (np.abs(((u - .4 + 2.9) % 1.16) - .58) > .54) | (np.abs(v - 1.9) < .03) | (v < 1.0) | (v > 2.3); o[m & ~f] = (.035, .05, .06); o[m & f] = (.30, .31, .31); o[v < .98] = (paint((.44, .57, .50))(p))[v < .98]; return o
+    hit(1, Y1, ceil); hit(2, Z1, far); hit(0, X0, paint((.78, .77, .70))); hit(0, X1, paint((.78, .77, .70)))
+    c = c.reshape(h, n, w, n, 3).mean((1, 3)); return 255 * np.clip(c / .92, 0, 1) ** (1 / 2.2)
+put('lit', lit(192, 259, -.23, .23, 1.07, 1.69), 1850, 6); put('litair', lit(192, 87, -.41, .41, 2.05, 2.42), 1850, 275)
+# ---- the label of the fire hydrant, from the same school
+im = np.asarray(Image.open(web + '/data/signs.jpg').convert('RGB').crop((520, 1430, 820, 1580)).resize((192, 96), Image.LANCZOS)).astype(np.float32); r = np.random.default_rng(9); im = im * (1 + .03 * noise(96, 192, 9, 9, r))[..., None]; mul(im, .4 * step(1.2, 2.2, many(96, 192, 9, r)), (.7, .6, .5)); put('hydrant', im, 1850, 372)
 
 Image.fromarray(np.clip(A, 0, 255).astype(np.uint8)).save(web + '/data/nightdoors.jpg', quality=88, subsampling=0)
 open(web + '/js/nightdoors-print.js', 'w').write('// Where things lie on data/nightdoors.jpg, in pixels: [x, y, width, height]. Written by tools/art/nightdoors.py\nexport const SHEET=' + json.dumps({'size': S, **BOX}, separators=(',', ':')) + ';\n')
