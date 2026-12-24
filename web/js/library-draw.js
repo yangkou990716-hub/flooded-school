@@ -1,6 +1,6 @@
 // Hands the library to the renderer in as few bites as can be, so that a small graphics chip keeps up. What may be left out, library-lod.js decides; the picture stays the same.
 // render.js is not changed. It asks for M.parts, the pieces of a place, whenever it draws them; for the library thin() answers that question anew every time.
-import {VS,FS,REFR} from './shaders.js'; import {SUN} from './light.js'; import {MOON} from './night.js'; import {NREFR} from './night-shaders.js'; import {choose} from './library-lod.js';
+import {VS,REFR} from './shaders.js'; import {FS} from './gloom.js'; import {SUN} from './light.js'; import {MOON} from './night.js'; import {NREFR} from './night-shaders.js'; import {choose} from './library-lod.js';
 const far=1e9, MOVE=.09, TURN=.045; // a list of pieces is good for as long as the eye goes no farther than this, and the view turns no more
 // The sun is the dearest part of the wall shader, even for a wall that is told to skip it: it takes up more than half of the time. What the sun cannot come to is therefore drawn with a copy of the program that has
 // no sun in it, and looks exactly the same. On a computer that has had to make the picture small, what the sun does come to, but is only mirrored in the water or seen through it, is drawn with a copy that looks for the edge of a shadow
