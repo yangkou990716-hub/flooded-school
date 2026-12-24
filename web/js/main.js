@@ -73,6 +73,6 @@ async function boot(){
     const next=resting.shift(); if(next) next(); else if((beat=(beat+1)%(dusk.busy?2:3))===0) R.warm(); // one bite of loading, or one small piece of getting ready, never both
     adapt(raw); if(!meter.hidden) measure(t,raw); };
   R.ready(R.area,true); mark('ready');
-  requestAnimationFrame(tt=>{ t0=tt; loop(tt); mark('first picture'); veil.style.opacity=0; setTimeout(()=>{ veil.hidden=true; },1600); tell(phone?'左手走，右手看。門走過去就會開。看著下面往前，就會潛下去。':'WASD 走，滑鼠看。門走過去就會開。看著下面往前，就會潛下去。',7500); });
+  requestAnimationFrame(tt=>{ t0=tt; loop(tt); mark('first picture'); veil.style.opacity=0; setTimeout(()=>{ veil.hidden=true; },1600); tell(phone?'左手走，右手看。門走過去就會開。看著下面往前，就會潛下去。':'WASD 走，滑鼠看，空白鍵小跳。門走過去就會開。看著下面往前，就會潛下去。',7500); });
 }
 boot().catch(e=>{ console.error(e); say('載入失敗：'+String(e.message).slice(0,160)); });
