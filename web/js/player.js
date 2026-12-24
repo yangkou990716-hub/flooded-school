@@ -20,9 +20,9 @@ export function makePlayer(world,o={}){
   // whoever comes down upon a railing from above slides off it, to the side he came from
   let came=null,grip=[]; const shed=(a,b,dt)=>{ const L=rails(P.p[0],a,b,P.p[2],.235).filter(([r,k])=>a>r.top(k)-.3&&blocked(P.p[0],a,b,P.p[2])); if(!L.length){ if(!rails(P.p[0],a-9,b,P.p[2],.24).length) came=[P.p[0],P.p[2]]; return false; }
     const [r,k,o]=L[0],from=Math.sign(came?(came[1]-r.a[1])*r.u[0]-(came[0]-r.a[0])*r.u[1]:o)||1; for(const [s,t] of [[from,0],[from,.2],[from,-.2],[from,.5],[from,-.5],[-from,0]]){ const e=s*.262,m=Math.max(0,Math.min(r.l,k+t)),x=r.a[0]+r.u[0]*m-r.u[1]*e-P.p[0],z=r.a[1]+r.u[1]*m+r.u[0]*e-P.p[2],l=Math.hypot(x,z); if(blocked(P.p[0]+x,a,b,P.p[2]+z)) continue; const g=Math.min(1,1.8*dt/(l||1)); P.p[0]+=x*g; P.p[2]+=z*g; const v=P.v[2]*r.u[0]-P.v[0]*r.u[1]; if(v*s<0){ P.v[0]+=r.u[1]*v; P.v[2]-=r.u[0]*v; } break; } return true; };
-  // free: nothing within so far. astride: something thin stands inside the body, with open air again behind it, like a rail one has come down upon; from there every step off it is a step into it
   // so near to a bar the picture would be cut open: the nearest thing that is drawn is 3 cm ahead of the eye, and 5 at the corners
   const clips=([x,y,z],d)=>(world.q.rails?.(x,z)||[]).some(r=>{ const X=x-r.a[0],Z=z-r.a[1],s=X*r.u[0]+Z*r.u[1],k=Math.max(0,Math.min(r.l,s)); return y>r.foot(k)&&y<r.top(k)+.04&&Math.hypot(Z*r.u[0]-X*r.u[1],s-k)<d; });
+  // free: nothing within so far. astride: something thin stands inside the body, with open air again behind it, like a rail one has come down upon; from there every step off it is a step into it
   const at=(x,y,z,i,r)=>world.q.in(x+Math.cos(i*.2618)*r,y,z+Math.sin(i*.2618)*r,true), three=(a,b)=>b-a>1?[0,1,2,3,4,5,6].map(i=>i?a+(b-a)*i/6:a+.03):[a+.03,a+(b-a)/4,(a+b)/2,b-(b-a)/4,b];
   const free=(x,a,b,z,L)=>three(a,b).every(y=>{ for(const r of L) for(let i=0;i<24;i++) if(!at(x,y,z,i,r)) return false; return true; });
   const astride=(x,a,b,z)=>three(a,b).some(y=>{ for(let i=0;i<24;i++) if(at(x,y,z,i,.235)) for(let r=.04;r<.21;r+=.033) if(!at(x,y,z,i,r)) return true; return false; });

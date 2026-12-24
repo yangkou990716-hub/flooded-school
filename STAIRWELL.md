@@ -19,7 +19,7 @@ python3 -m http.server 8000
 | 檔案 | 做什麼 |
 |---|---|
 | `web/js/stairwell.js` | 平面：樓層、梯井、走廊、窗、每層擺什麼。匯出 `plan()`，照 README「接一個新地方」的寫法 |
-| `web/js/stairwell-run.js` | 游的時候要的東西：沒有底的接法、樓層數字、手腳划出來的光紋、翻過欄杆 |
+| `web/js/stairwell-run.js` | 游的時候要的東西：沒有底的接法、樓層數字、手腳划出來的光紋、把人抬過窗台和桌子（欄杆不抬，見 README「第八輪」） |
 | `web/js/afloat.js` | 貼著水面游時，眼睛停在水面上或下一掌，圖書館也用（`v4-full`） |
 | `web/js/lens.js` | 穿過水面那一下，水上和水下各只畫看得到的那幾排（`v4-full`） |
 | `web/js/stairwell-sound.js` | 越深越悶、越深越重，浮出水面那一下的空氣聲 |
