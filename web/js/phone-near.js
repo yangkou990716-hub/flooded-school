@@ -1,6 +1,6 @@
 // A phone cannot hold the whole school. This keeps the place one is in, the one one came from, and as many others as are needed for every way out to lead somewhere; what is left behind is let go.
 // Nothing else has to know. world.js never leads into a place that is not in R.areas, and has always had to do with places that are not there yet; a place that is let go is simply gone from that list, and comes back the same.
-//   packed   the small files (web/data/phone), as they came down the line: all of them stay, 8 MB, so that nothing is fetched twice. A minute or two after the start the whole school is there, and from then on nothing needs the line any more
+//   packed   the small files (web/data/phone), as they came down the line: all of them stay, 6.5 MB, so that nothing is fetched twice. A minute or two after the start the whole school is there, and from then on nothing needs the line any more
 //   raise    unpack and build in the worker, hand it to the renderer a bite at a time, shadows, mirrors. Then it is in R.areas
 //   let go   its pictures and buffers are emptied. The object itself stays, asleep: others (stairwell-run.js, library-draw.js, nightdoors-live.js) hold on to it for good
 //   mirrors  a large place has up to 27 spots where its reflections are gathered, and only the nearest one is ever looked at. Here only those near by are made, and those by the doors one may come in at
