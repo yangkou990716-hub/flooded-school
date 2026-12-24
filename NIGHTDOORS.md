@@ -22,4 +22,6 @@ WORKING
 
 ## 下一個動作
 
-寫 `web/js/nightdoors.js` 的 `plan()`：先只蓋前 15 公尺，烤光，從固定鏡頭拍照。
+前 15 公尺的形狀、門、燈管、玻璃都有了，還沒定案。接著：烤光改成不含天空（`NOSKY=1`），修好水面附近取樣到地板底下的光；做水的近看；再用同一組鏡頭比前後。
+
+烤光：`node tools/bake.mjs nightdoors 64 24 && node tools/pack.mjs nightdoors`。印刷品：`python3 -I tools/art/nightdoors.py web`。
