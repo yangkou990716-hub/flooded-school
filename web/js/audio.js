@@ -37,9 +37,9 @@ export function makeAudio(){
     if(e.t==='step'){ const v=.75+.35*Math.random(); if(e.depth>.02) wade(t,e);
       else if(e.wet>.12){ burst(t,{f:1500,to:600,q:.8,d:.07,g:.16*v,pan}); burst(t+.05,{f:3200,to:1700,q:2.2,d:.05,a:.012,g:.06*v,pan}); tone(t,{f:120,to:70,d:.05,g:.16,pan}); }
       else { burst(t,{f:1900+500*Math.random(),q:.9,d:.022,g:.15*v,pan}); burst(t,{f:300,q:.8,d:.05,g:.30*v,pan}); burst(t+.07,{f:2500,q:1.2,d:.018,g:.06*v,pan}); } }
-    else if(e.t==='land'){ if(P.imm>.02){ push(t,{f:380,g:.333,a:.045,d:.55,pan}); blub(t+.2+.15*Math.random(),.03); count('land'); } else splash(t,.05); } else if(e.t==='drip') drip(t,e,P);
+    else if(e.t==='land'){ if(P.imm>.02){ push(t,{f:380,g:.345,share:.78,a:.055,d:.55,pan}); blub(t+.2+.15*Math.random(),.03); count('land'); } else splash(t,.05); } else if(e.t==='drip') drip(t,e,P);
     else if(e.t==='stroke'){ if(e.under) burst(t,{f:260,to:120,q:.6,a:.12,d:.5,g:.14}); else { const r=unlike('sweep'),q=Math.random(),d=.95+.3*unlike('long'); hand=-hand; push(t,{f:300*(.75+.5*r),g:.093*(.85+.3*q),share:.9,a:.34*d,d:.7*d,pan:hand*.08,to:[t,d,hand*(.26+.12*q)]}); count('sweep'); } }
-    else if(e.t==='dive'){ push(t,{f:430,g:.36*e.s,a:.05,d:.8,pan}); for(let i=0;i<4;i++) blub(t+.12+.2*i+.2*Math.random(),.03); count('dive'); } else if(e.t==='surface'){ push(t,{f:400,g:.213*e.s,a:.08,d:.65,pan}); blub(t+.25+.2*Math.random(),.018); count('surface'); }
+    else if(e.t==='dive'){ push(t,{f:430,g:.36*e.s,share:.74,a:.065,d:.8,pan}); for(let i=0;i<4;i++) blub(t+.12+.2*i+.2*Math.random(),.03); count('dive'); } else if(e.t==='surface'){ push(t,{f:400,g:.213*e.s,a:.08,d:.65,pan}); blub(t+.25+.2*Math.random(),.018); count('surface'); }
     else if(e.t==='door'){ burst(t,{f:420,to:300,q:1.4,a:.05,d:e.d||.9,g:.10}); burst(t+(e.d||.9),{f:240,q:.9,d:.08,g:.35}); }
     else if(e.t==='hand'){ if(P.under){ splash(t,.12); bubble(t+.08,.05); } else { push(t,{f:420,g:.1,a:.06,d:.3,pan}); blub(t+.12,.02); } } else if(e.t==='knock'){ const w=P.imm>.02&&!P.under,g=(w?.06:.12)*e.g; tone(t,{f:210,to:150,d:.06,g,into:w&&.55}); burst(t,{f:900,q:1.5,d:.03,g,into:w&&.55}); } };
   // the four quarters of the old school chime, heard once from very far away
