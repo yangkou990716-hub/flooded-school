@@ -12,6 +12,8 @@ export function placeRects(m,buf,W,H){
   let at=end-8-n*8; for(const q of m.quads) for(const r of q.rects){ r.lx=dv.getUint16(at,true); r.ly=dv.getUint16(at+2,true); q.lw=r.lw=dv.getUint16(at+4,true); q.lh=r.lh=dv.getUint16(at+6,true); at+=8; }
   m.lmW=W; m.lmH=H; return true; }
 const slim=v=>({pl:v.pl.map(p=>({n:p.n,d:p.d})),poly:v.poly,lo:v.lo,hi:v.hi,tag:v.tag,i:v.i,way:v.way});
+// the corners of a piece in a new order: first those that no sun ever comes to, for they can be drawn without asking for it. nd: how many
+const shy=(L,dark)=>{ const a=[],b=[]; for(let i=0;i<L.length;i+=3) (dark(L[i])?a:b).push(L[i],L[i+1],L[i+2]); const nd=a.length; for(const v of b) a.push(v); return {L:a,nd}; };
 export function prepare(name,buf){
   const Q=AREAS[name],m=Q.build(),h=new Uint32Array(buf,0,6),f=new Float32Array(buf,24,4),[W,H,nt,gx,gy,gz]=h;
   if(!placeRects(m,buf,W,H)&&(W!==m.lmW||H!==m.lmH)) console.warn('bake is older than the layout',name,W,H,m.lmW,m.lmH);
@@ -23,7 +25,7 @@ export function prepare(name,buf){
   const b=m.build(vc,Q.edge||.42,tl&&(k=>lamp(tl[k]))),vb=b.verts,sd=b.stride;
   // parts for culling, each with its own box
   const LA=m.leafAt||[],leafOf=i=>{ let a=0,b=LA.length; while(a<b){ const c=(a+b)>>1; LA[c][0]<=i?a=c+1:b=c; } return a?LA[a-1][1]:0; }; const parts=ix=>{ const g=new Map(); let lf=0; for(let i=0;i<ix.length;i+=3){ const a=ix[i]*sd,p=ix[i+1]*sd,q=ix[i+2]*sd,x=(vb[a]+vb[p]+vb[q])/3,y=(vb[a+1]+vb[p+1]+vb[q+1])/3,z=(vb[a+2]+vb[p+2]+vb[q+2])/3,k=(y<0?'l':Math.min(vb[a+1],vb[p+1],vb[q+1])<.2?'s':y<2.6?'m':'u')+Math.floor(x/6)+','+Math.floor(z/6)+(LA.length&&(lf=leafOf(ix[i]))?'#'+lf:''); let L=g.get(k); if(!L) g.set(k,L=[]); L.push(ix[i],ix[i+1],ix[i+2]); }
-    const all=new Uint32Array(ix.length),out=[]; let n=0; for(const [key,L] of g){ const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9]; for(const i of L) for(let c=0;c<3;c++){ const v=vb[i*sd+c]; if(v<lo[c]) lo[c]=v; if(v>hi[c]) hi[c]=v; } out.push({off:n*4,n:L.length,lo,hi,leaf:+(key.split('#')[1]||0)}); all.set(L,n); n+=L.length; } return {ix:all,parts:out}; };
+    const all=new Uint32Array(ix.length),out=[]; let n=0; for(const [key,L0] of g){ const {L,nd}=shy(L0,i=>{ const k=vb[i*sd+13]|0; return (k&192)>0; }); const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9]; for(const i of L) for(let c=0;c<3;c++){ const v=vb[i*sd+c]; if(v<lo[c]) lo[c]=v; if(v>hi[c]) hi[c]=v; } out.push({off:n*4,n:L.length,nd,lo,hi,leaf:+(key.split('#')[1]||0)}); all.set(L,n); n+=L.length; } return {ix:all,parts:out}; };
   const gv=[],pane=(g,y0,y1)=>{ const o=g.o,u=g.u,hh=g.v[1],lo=Math.max(o[1],y0),hi=Math.min(o[1]+hh,y1); if(hi-lo<1e-4) return; for(const [a,c] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]) gv.push(o[0]+u[0]*a,lo+(hi-lo)*c,o[2]+u[2]*a,...g.n,a,c,-1,-1,0,0,0,0,0); };
   m.glass.forEach(g=>pane(g,0,99)); const ga=gv.length/sd; m.glass.forEach(g=>pane(g,-99,0));
   // behind every clear window hangs the sky itself, so that nothing else built out there can be seen through it

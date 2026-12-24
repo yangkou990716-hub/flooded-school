@@ -68,3 +68,4 @@ export const DOORFS=swap(light(nightOf(S.DOORFS)),[['vec3(.02,.07,.08)','vec3(.0
 export const GLASSFS=swap(nightOf(S.GLASSFS),[['vP.z>-5.75&&V.z<0.?mirrored(textureLod(uEnv,reflect(V,N),1.),uDim)*uEnvK:skyCol(reflect(V,N))','mirrored(textureLod(uEnv,reflect(V,N),1.),uDim)*max(uEnvK,0.)*1.5'],['vec3(.9,.85,.75)*d*.35','r*d*.8']]);
 // a single burning point seen through a hairline between two walls must not grow a halo
 export const DOWNFS=swap(S.DOWN,[['c+=t;}c*=.25;if(uTh>0.){','float w=uTh>0.?1./(1.+4.*uT*max(t.r,max(t.g,t.b))):1.;c+=t*w;W+=w;}c/=W;if(uTh>0.){'],['vec3 c=vec3(0);for','vec3 c=vec3(0);float W=0.;for'],['in vec2 vUv;out vec4 o;','in vec2 vUv;out vec4 o;uniform float uT;']]);
+export const MOONLIT=/#ifdef INST\nif\(!outd\)\{vec3 s=sunlight[\s\S]*?#endif/; if(!MOONLIT.test(FS)) missed.push('moonlit');

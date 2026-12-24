@@ -15,6 +15,7 @@ export const GLOW={
   alarm:[[[-.05,.02,.056],[.10,0,0],[0,.07,0],[60,2,.8]]],
   floorlamp:[[[-.055,.085,.062],[.11,0,0],[0,.07,0],[70,62,50]]],
   sunk:[[[-.58,.079,.095],[1.16,0,0],[0,0,-.19],[9.5,10,9.2]]],
+  piano:[[[-.13,.128,.13],[.26,0,0],[0,0,.10],[50,37,16]]],
   time:TIME.map(([x,y,w,h])=>[[x,y,.012],[w,0,0],[0,h,0],[6.5,.42,.14]]),
 };
 export const glowing=(kind,x,y,z,yaw=0)=>GLOW[kind].map(([o,u,v,c])=>{ const p=R(o,yaw); return {o:[p[0]+x,p[1]+y,p[2]+z],u:R(u,yaw),v:R(v,yaw),c}; });
@@ -28,13 +29,14 @@ const shapes={
   nalarm(m){ m.box([-.08,-.03,0],[.08,.13,.045],M.CABINET,{tint:.3}); m.box([-.05,.02,.045],[.05,.09,.075],F,{tint:.775}); },
   nfloorlamp(m){ m.box([-.10,0,-.06],[.10,.02,.06],M.IRON,{tint:.5}); m.box([-.08,.06,-.02],[.08,.18,.058],M.IRON,{tint:.95}); for(const x of [-.095,.083]) m.box([x,.02,.01],[x+.012,.13,.03],M.IRON,{tint:.5}); m.quad([-.055,.085,.060],[.11,0,0],[0,.07,0],F,{tint:.985}); },
   nsunk(m){ m.box([-.6,0,-.11],[.6,.075,.11],M.CABINET); m.quad([-.58,.078,.095],[1.16,0,0],[0,0,-.19],F,{tint:.985}); },
+  npiano(m){ m.box([-.05,0,-.05],[.05,.014,.05],M.IRON,{tint:.5}); m.tube([0,.01,0],[0,.15,0],.006,M.HANDRAIL,8); m.tube([0,.15,0],[0,.15,.14],.006,M.HANDRAIL,8); m.box([-.15,.130,.115],[.15,.165,.245],M.DOOR,{skip:'y'}); m.quad([-.13,.129,.13],[.26,0,0],[0,0,.10],F,{tint:.715}); },
   ntime(m){ for(const [x,y,w,h] of TIME) m.quad([x,y,.010],[w,0,0],[0,h,0],F,{tint:.775}); },
   // over the dial that is there by day: the same dial, another time
   nclock(m){ const r=.152,n=20; for(let i=0;i<n;i++){ const a=i/n*2*Math.PI,b=(i+1)/n*2*Math.PI; m.quad([0,0,.012],[r*Math.cos(a),r*Math.sin(a),0],[r*Math.cos(b),r*Math.sin(b),0],M.PAPER,{half:1,tint:.2}); } const bar=(a,l,w,z,b=0)=>{ const d=[Math.sin(a),Math.cos(a),0],s=[d[1],-d[0],0]; m.quad([0,1,2].map(i=>d[i]*b-s[i]*w/2+(i===2?z:0)),s.map(v=>v*w),d.map(v=>v*l),M.NOSING); }; for(let i=0;i<12;i++) bar(i*Math.PI/6,i%3?.014:.024,i%3?.005:.008,.0135,i%3?.130:.120); bar((3+7/60)/12*2*Math.PI,.092,.0105,.015,-.012); bar(7/60*2*Math.PI,.126,.007,.0165,-.016); },
 };
 export const NIGHT_TYPES=Object.fromEntries(Object.entries(shapes).map(([k,f])=>[k,()=>{ const m=new Mesh(k); f(m); return m; }]));
 // where they stand. show: drawn; glow: what of it gives light; solid: what one cannot walk through; ghost: a chair that casts its shadow and is not there (the lamp, the chair); odd: only where the still thing of the day (strange.js) is
-const Y1=Math.atan2(.593,.805),YB=Math.atan2(-.371,-.929),YT=Math.atan2(.996,.085),YL=Math.atan2(.199,-.98);
+const PIANO=[14.92,.83,-6.80],Y1=Math.atan2(.593,.805),YB=Math.atan2(-.371,-.929),YT=Math.atan2(.996,.085),YL=Math.atan2(.199,-.98);
 const BOATS=[[2.9,2.5],[3.7,2.3],[4.6,2.6],[5.6,2.3],[3.0,3.5],[3.6,4.4],[2.95,5.9],[3.5,6.6],[6.4,3.1],[6.2,4.3],[6.5,5.6]].map(([x,z],i)=>[x+.12*Math.sin(i*7),-.006,z+.12*Math.cos(i*5),0]);
 export const THINGS={
   main:{odd:1,show:[['nunder',9.003+.050*.593,.24,4.973+.050*.805,Y1]],glow:[['under',9.003+.050*.593,.24,4.973+.050*.805,Y1]]},
@@ -45,6 +47,7 @@ export const THINGS={
   s4:{show:[['nfloorlamp',.084,.24,-.411,YL]],glow:[['floorlamp',.084,.24,-.411,YL]],ghost:[[.108,.36,-.532,1],[.23,.24,-1.12,YL-.30]]},
   s6:{show:[['nsunk',4.2,-3.72,3.7,.35]],glow:[['sunk',4.2,-3.72,3.7,.35]]},
   r1:{show:[['nclock',3.945,2.16,-4.25,Math.PI/2]]},
+  r2:{show:[['npiano',PIANO[0],PIANO[1],PIANO[2],0]],glow:[['piano',PIANO[0],PIANO[1],PIANO[2],0]]},
   r3:{show:[['ntime',51.893,4.11,-17.2,-Math.PI/2]],glow:[['time',51.893,4.11,-17.2,-Math.PI/2]]},
 };
 // what is already there and lies otherwise at night. Each undoes itself
