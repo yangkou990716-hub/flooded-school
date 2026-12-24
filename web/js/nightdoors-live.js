@@ -38,7 +38,7 @@ export async function live(fs,r,rest=async()=>{}){ const {R,world,P}=fs,G=R.G,gl
       lens(copy(s*i,i===1?999:i<4?9:3),at(i===1?NEAR:i<4?6.5:3)); }
     for(const [z,s] of [[z0,1],[z1,-1]]){ const M=mirror([0,0,s],[0,0,z-s*GLASS],s,-.05); for(const j of [0,1,2]) lens(M,()=>{ const g=mode===0&&runs[s][j]; return g?before(g.x0,g.x1,y+g.y0,y+2.6,z-.11):NO; }); }
     for(const {id,n,p,box} of air){ const s=Math.sign(n[2]); lens(mirror(n,p,s,.62),()=>mode===0&&on.has(id)?before(...box):NO); }
-    const exits=A.m.exits; Object.defineProperty(A.m,'exits',{get:()=>here()||night()?exits:[]}); Object.defineProperty(A,'ajar',{configurable:true,get:()=>({has}),set(){}}); return X; };
+    const exits=A.m.exits; Object.defineProperty(A.m,'exits',{get:()=>here()||night()&&!shut?exits:[]}); Object.defineProperty(A,'ajar',{configurable:true,get:()=>({has}),set(){}}); return X; };
   const see=world.see; world.see=()=>{ const L=see(); return here()&&A?[...L,...echoes]:L; };
   // ---- the corridor that opens on itself: halfway through the wall one is carried back to the other side, and the water that one has stirred comes along
   const open=water.setOpen; water.setOpen=(v,b)=>{ const q=v.some(c=>c.tag==='same')?v.filter(c=>(c.tag==='hall'||c.tag==='door')&&c.lo[0]<SAME.x&&c.hi[0]>SAME.x):[],by=(c,d)=>({...c,poly:c.poly.map(([a,e])=>[a,e+d]),pl:c.pl.map(g=>({n:g.n,d:g.d+g.n[2]*d})),lo:[c.lo[0],c.lo[1],c.lo[2]+d],hi:[c.hi[0],c.hi[1],c.hi[2]+d]}); open([...v,...[-2,-1,1,2].flatMap(i=>q.map(c=>by(c,i*SAME.by)))],b); };
@@ -46,18 +46,23 @@ export async function live(fs,r,rest=async()=>{}){ const {R,world,P}=fs,G=R.G,gl
   // ---- a drop from the ceiling, now and then, without a sound: one sees that the water is there
   let next=4; const drip=dt=>{ if(Math.hypot(P.p[0]-DROP[0],P.p[2]-DROP[1])>9) return; next-=dt; if(next>0) return; next=7+6*Math.random(); water.push(DROP[0]+.03*(Math.random()-.5),DROP[1],.05,-.011); water.push(DROP[0],DROP[1],.09,.004); };
   // the chime that the school lets one hear once waits until one is somewhere else: here nothing sounds but one's own steps
-  const hear=fs.S.update; fs.S.update=(dt,p)=>hear(here()?0:dt,p);
+  // (Branch v5 lets one hear by night how near the next tube is that still burns. It knows the lamps in the ways; these are the ones in here)
+  const hear=fs.S.update,hums=r.m.more.burning||[]; fs.S.update=(dt,p)=>{ if(here()) fs.S.lamp=hums.reduce((d,l)=>Math.min(d,Math.hypot(l[0]-p.cam[0],l[1]-p.cam[1],l[2]-p.cam[2])),R.time?fs.S.lamp??40:40); hear(here()?0:dt,p); };
   // ---- how it fits into the school. Every visit finds it as it was built: no desk turned, no water risen, nothing changed behind one's back, and the tubes as bright as ever
-  const come=world.arrive; world.arrive=(n,nd,...o)=>{ if(n===name){ nd.how=0; nd.still=true; nd.dim=1; } return come(n,nd,...o); };
+  const come=world.arrive; world.arrive=(n,nd,Y,...o)=>{ if(n===name){ nd.how=0; nd.still=true; nd.dim=1; } if(!Y) used=n===name?1:0; return come(n,nd,Y,...o); };
   // Only the night leads here. R.time is 1 at night, 0 by day (branch v5). A school that knows no night leads here only when asked to by ?with=nightdoors
   const asked=new URLSearchParams(location.search).get('with')===name,night=()=>R.time===undefined?asked:R.time===1;
-  // It is baked and drawn the same way at any hour, by the programs of the day, and the eye gets used to it as it does by day
-  const day=(f,mineIs)=>(...a)=>{ if(!R.time||!A||!mineIs(...a)) return f(...a); const t=R.time; R.time=0; try{ return f(...a); }finally{ R.time=t; } }; R.frame=day(R.frame,()=>R.area===A); { const usual=R.meter; R.meter=(X,p,wet)=>X===A?Math.min(5.2,Math.max(1.75,1.28*Math.pow(R.lum(X,p),-.21)))*(wet?1.12:1):usual(X,p,wet); } // the eye opens wider than it does by day
+  // It is baked and drawn the same way at any hour, by the programs of the day
+  const day=(f,mineIs)=>(...a)=>{ if(!R.time||!A||!mineIs(...a)) return f(...a); const t=R.time; R.time=0; try{ return f(...a); }finally{ R.time=t; } }; R.frame=day(R.frame,()=>R.area===A);
+  // The eye opens wider here than it does by day, and not so wide as it does in the rest of the night. It takes nine seconds from the one to the other (as in dusk.js), so that nothing happens at the middle of a way. used: how far it has got used to this place
+  let used=0; { const usual=R.meter; R.meter=(X,p,wet)=>{ const u=usual(X,p,wet); if(!A||!used) return u; const v=Math.min(5.2,Math.max(1.75,1.28*Math.pow(R.lum(X,p),-.21)))*(wet?1.12:1); return u*Math.pow(v/u,smooth(0,1,used)); }; }
+  // What branch v5 does with every place, and this one has no part in: to draw the night once unseen before it comes, and to let a dark way lead from night into day
+  let shut=false; { const rehearse=R.rehearse,tick=fs.dusk?.tick; if(rehearse) R.rehearse=p=>R.area===A?undefined:rehearse(p); if(tick) fs.dusk.tick=(p,dt)=>{ shut=!here(); try{ return tick(p,dt); }finally{ shut=false; } }; }
   const ready=R.isReady; R.isReady=X=>X===A?!A.dirty&&!!A.captured:ready(X); fs.dusk?.have?.add(name);
-  const up=world.update; let was=''; world.update=(dt,p)=>{ const now=world.here+night(); if(now!==was){ was=now; if(!night()&&!here()) for(const nd of world.nodes) for(const i in nd.links) if(nd.links[i].node.area===name) delete nd.links[i]; } if(here()){ round(); drip(dt); } up(dt,p); };
+  const up=world.update; let was=''; world.update=(dt,p)=>{ const now=world.here+night(); if(now!==was){ was=now; if(!night()&&!here()) for(const nd of world.nodes) for(const i in nd.links) if(nd.links[i].node.area===name) delete nd.links[i]; } if(here()){ round(); drip(dt); } used=Math.min(1,Math.max(0,used+(here()?dt:-dt)/9)); up(dt,p); };
 }
 // The corridor in stretches of nine metres; the small round things and what is numbered already (see PART) apart from it; and what is built behind its walls, room by room. hall: what is drawn again in every echo
 function hallFirst(q,v){ const {ix}=q,out=new Uint32Array(ix.length),parts=[],B=new Map(); let n=0; const E=1e9,inside=i=>{ const z=v[i*SD+2]; return z>HALL.z0-.115&&z<HALL.z1+.115; },small=i=>v[i*SD+8]<0&&v[i*SD+1]<1.4; // only what is round has no place in the lightmap
   for(const p of q.parts) for(let t=p.off/4,e=t+p.n;t<e;t+=3){ const a=ix[t],b=ix[t+1],c=ix[t+2],x=(v[a*SD]+v[b*SD]+v[c*SD])/3,z=(v[a*SD+2]+v[b*SD+2]+v[c*SD+2])/3,hall=inside(a)&&inside(b)&&inside(c),k=hall?p.leaf||(small(a)?PART.fine+Math.max(0,Math.floor(x/CELL)):PART.hall+Math.max(0,Math.floor(x/HULL)+1)):PART.room+Math.max(0,ROOMS.findIndex(([f,t,s])=>x>=f&&x<t&&(!s||s>0===z<(HALL.z0+HALL.z1)/2))); let g=B.get(k); if(!g) B.set(k,g={leaf:k,hall,L:[]}); g.L.push(a,b,c); }
-  for(const {leaf,hall,L} of B.values()){ const lo=[E,E,E],hi=[-E,-E,-E]; for(const i of L) for(let c=0;c<3;c++){ const w=v[i*SD+c]; if(w<lo[c]) lo[c]=w; if(w>hi[c]) hi[c]=w; } out.set(L,n); parts.push({off:n*4,n:L.length,lo,hi,leaf,hall}); n+=L.length; }
+  for(const {leaf,hall,L} of B.values()){ const lo=[E,E,E],hi=[-E,-E,-E]; for(const i of L) for(let c=0;c<3;c++){ const w=v[i*SD+c]; if(w<lo[c]) lo[c]=w; if(w>hi[c]) hi[c]=w; } out.set(L,n); parts.push({off:n*4,n:L.length,nd:L.length,lo,hi,leaf,hall}); n+=L.length; } // nd: how many of them no sun ever comes to. Branch v5 draws those without asking for it
   q.ix=out; q.parts=parts; }

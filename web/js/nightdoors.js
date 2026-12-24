@@ -98,4 +98,4 @@ export function plan(){ const k=new Kit('nightdoors'),at=(x,s)=>k.fr([x,F,s>0?N:
   // ---- 76: through these two, facing each other, one comes out of the other. Their leaves are folded back against the wall
   for(const s of [1,-1]){ const f=at(SAME.x,s),g=f.at(-LW-.012,0,0),n=s>0?5:2; hollow(k,f,-.5,.5,-SAME.deep-.6,-SAME.deep,2.6,{wall:{open:1},ceil:{open:1},floor:{open:1},tag:'same'}); leaf(k,g,n,.057,-1,{pane:null}); g.box([-w,.004,.022],[w,LH,.057],M.DOOR,{skip:'zZ',texel:.09}); f.quad([-.5,-.05,-SAME.deep],[1,0,0],[0,2.7,0],M.DOOR,{hide:1,texel:.3}); } // for the bake it is shut: as much light comes in as goes out
   k.m.things=[...[[6.1,-23.3,.7,.34],[21.6,-24.75,2.1,.62],[35.3,-23.2,.2,.11],[55.7,-24.6,1.3,.80],[77.9,-23.35,2.7,.45],[88.6,-24.9,.5,.27]].map(([x,z,a,v])=>['paper',x,z,a,{mode:'float',y:-.003,v}]),['chair',74.55,-22.98,1.72,{y:F,floor:F,v:.3}]];
-  k.m.more={live:'nightdoors-live',ajar:k.ajar,panes:k.panes}; return k; }
+  k.m.more={live:'nightdoors-live',ajar:k.ajar,panes:k.panes,burning:LAMPS.map(([x])=>[x,2.41,MID])}; return k; }
