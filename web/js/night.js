@@ -10,7 +10,7 @@ export const HUE=[[.976,1.04,.945],[.343,1.717,.94],[.40,.55,.80],[.976,1.04,.94
 // asday: the fourth kind burns as it does by day. on: which tubes burn at night, by their number in the plan (also ones that are dead by day), and how strongly. add: a lamp the plan does not have. sp: the ones that belong to the fourth number, with their colour
 // sky: how much of the sky's own light the eye takes in through the windows there, next to the lamps inside
 export const AT={
-  main:{ on:{15:.9,10:.6,6:.5,8:.8,37:1,7:.7,12:.35,16:.35}, spHue:[1.38,1.05,.57], gain:[1,1,1.8,1] },
+  main:{ on:{15:.9,10:.6,6:.5,8:.8,37:1,7:.7,12:.35,16:.35}, spHue:[1.38,1.05,.57], gain:[1,1,2.3,1] },
   k2:{ on:{12:.8,6:.6,4:.7,10:.45,9:.4,8:.3}, spHue:[2.80,.14,.06], gain:[1.1,1,2.4,2.2] },
   k3:{ on:{30:.5,10:.5,27:.4,3:.35,18:.35}, gain:[1,1,2,1], spHue:[.91,.99,1.10] },
   s2:{ on:{}, spHue:[1.93,.86,.21] },
@@ -20,10 +20,10 @@ export const AT={
   s6:{ on:{}, gain:[1.6,3,9,3] },
   r1:{ on:{}, gain:[1,1,2.4,1] },
   r2:{ on:{}, spHue:[1.45,1.08,.47] },
-  r3:{ on:{}, spHue:[2.72,.21,.07] },
-  stairwell:{ on:{5:.85,21:1}, sp:{27:1,28:1,43:1,44:1,59:1,60:1}, asday:1 },
+  r3:{ on:{}, spHue:[2.72,.21,.07], gain:[1,1,2.2,1] },
+  stairwell:{ on:{5:.85,21:1}, sp:{27:1,28:1,43:1,44:1,59:1,60:1}, gain:[1,1,1.9,1], asday:1 },
   k4:{ on:{15:.6,14:.5,10:.5,20:.4}, sp:{18:3}, spHue:[1.12,1.03,.79], gain:[1,1,1.7,2.2], always:1 },
-  library:{ on:{}, sky:.32, spHue:[1.545,1.008,.444], gain:[1,1,2,.8], always:1 },
+  library:{ on:{}, sky:.32, spHue:[1.545,1.008,.444], gain:[1,1,3.2,.9], always:1 },
 };
 export const cfg=n=>AT[n]||{on:{}};
 export {SUN,SUN_RGB,SIGMA,DEEP};
