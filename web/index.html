@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><title>淹水的學校</title>
 <meta name="claude:search" content="A first person walk through a quiet Taiwanese school flooded with clear water, rendered in real time in 3D. You walk down a terrazzo staircase in afternoon sun, wade, swim and dive; the waves you make ripple on the walls and ceiling. Liminal, poolrooms, dreamcore. Mouse, keyboard and touch.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script>/* a finger: the phone's own way in, with everything it needs asked for at once. A mouse: main.js, as always */ self.PHONE=matchMedia('(pointer:coarse)').matches; if(PHONE){ const ask=(rel,href,as)=>{ const l=document.createElement('link'); l.rel=rel; l.href=href; if(as){ l.as=as; l.crossOrigin='anonymous'; } document.head.append(l); }; try{ self.HAND=new Worker('js/phone-prep.js',{type:'module'}); HAND.onerror=()=>{ self.HAND=null; }; }catch{} ask('preload','data/phone/main.js','fetch'); for(const n of 'phone phone-near phone-touch phone-look phone-meter render player layout audio world stairwell-sound dusk input shaders gfx water prep math light night-shaders night split enlarge marks geom kit places small rooms areas carve bodies behind strange night-things dress dressed exits'.split(' ')) ask('modulepreload','js/'+n+'.js'); }</script>
 <style>
 html,body{margin:0;height:100%;background:#8f918a;overflow:hidden;overscroll-behavior:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:default}
@@ -12,4 +13,4 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:n
 #hint{place-items:end center;padding-bottom:9vh;color:#fff;text-shadow:0 1px 6px #0009;opacity:0;transition:opacity 1.6s;box-sizing:border-box}
 #meter{position:fixed;left:10px;top:10px;margin:0;color:#fff;background:#0008;padding:6px 10px;font:13px/1.5 ui-monospace,monospace;white-space:pre;pointer-events:none}
 </style></head><body><canvas id="view" tabindex="0" aria-label="淹水的學校，第一人稱"></canvas><div id="veil"><picture><source media="(orientation:portrait)" srcset="data/first-tall.jpg"><img id="still" src="data/first-wide.jpg" alt="" fetchpriority="high"></picture><span id="word">水正在靜下來</span></div><div id="hint"></div><pre id="meter" hidden></pre>
-<script type="module" src="js/main.js" onerror="document.getElementById('word').textContent='載入失敗，重新整理再試一次。'"></script></body></html>
+<script>{ const s=document.createElement('script'); s.type='module'; s.src=PHONE?'js/phone.js':'js/main.js'; s.onerror=()=>{ document.getElementById('word').textContent='載入失敗，重新整理再試一次。'; }; document.body.append(s); }</script></body></html>
