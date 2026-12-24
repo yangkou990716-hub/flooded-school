@@ -21,10 +21,10 @@ export function makeDusk(R,world,prepare){ const D={have:new Set()},B=world.bodi
   D.now=t=>{ t=t?1:0; if(t) while(!R.nightPrograms()); reset(); R.mix=1; R.eye=t; if(R.time===t) return; R.time=t; for(const n in R.areas) if(!t||D.have.has(n)) D.turn(n,t); relight(); D.since=0; D.next=long(); D.armed=false; };
 
   // ---- how it turns. Nobody is meant to notice, so there is nothing to see, to hear or to feel: only where day and night look alike does the one take the other's place, and what little is different there goes over slowly
-  const WELL='stairwell',DEEP=-18,STAY=45,OVER=14,long=()=>(16+10*Math.random())*60,smooth=(a,b,x)=>{ x=Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*(3-2*x); };
+  const WELL='stairwell',DEEP=-18,STAY=45,OVER=40,long=()=>(16+10*Math.random())*60,smooth=(a,b,x)=>{ x=Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*(3-2*x); };
   Object.assign(D,{since:0,next:long(),low:0,armed:true,turns:[],state:'rest',cand:null,busy:false}); let queue=[],T=0,step=0,to=0,from=null,tell=0;
   const reset=()=>{ D.state='rest'; D.cand=null; queue=[]; R.hold=false; world.fate=null; D.low=0; };
-  const all=()=>Object.keys(R.areas), ready=()=>D.set&&all().every(n=>D.have.has(n)), night=()=>R.time;
+  const all=()=>Object.keys(R.areas), ready=()=>D.set&&all().every(n=>D.have.has(n)), night=()=>R.time; D.ready=ready;
   const settled=A=>!A.dirty&&(A.captured||!!A.D.full);
   const rest=(t,first)=>{ queue=all().filter(n=>R.areas[n].nt!==t&&n!==world.here).sort((a,b)=>(b===first)-(a===first)); R.first=first||null; D.state='rest'; D.since=0; D.next=long(); D.low=0; D.armed=false; D.cand=null; R.hold=false; world.fate=null; D.turns.push([t,world.here]); };
   // the small ways without any light: how far one is past the corner's middle, below nothing on this side

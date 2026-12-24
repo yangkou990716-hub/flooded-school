@@ -37,6 +37,10 @@ async function boot(){
   let auto=false; const gi=gl.getExtension('WEBGL_debug_renderer_info'),gpu=gi?String(gl.getParameter(gi.UNMASKED_RENDERER_WEBGL)):'';
   const showMeter=()=>{ meter.hidden=!['#fps','#wade'].includes(location.hash); auto=location.hash==='#wade'; if(auto&&world.here==='main'){ P.p=[8.6,-.42,10]; P.v=[0,0,0]; } }; showMeter(); addEventListener('hashchange',showMeter);
 
+  // for trying things out only, never on in the game itself: open the page with #test, then N, or the word in the corner, turns day into night at once and back
+  let want=null; if(window.__test||/test/.test(location.hash)){ const b=document.createElement('button'),show=()=>{ b.textContent=want!==null?'夜晚還在準備…':R.time?'夜晚 → 白天 (N)':'白天 → 夜晚 (N)'; },flip=()=>{ want=want===null?1-R.time:null; show(); }; b.style.cssText='position:fixed;right:10px;top:10px;padding:8px 12px;border:0;border-radius:4px;background:#0008;color:#fff;font:14px sans-serif;z-index:3'; b.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); flip(); }); addEventListener('keydown',e=>{ if(e.code==='KeyN'&&!e.repeat) flip(); }); document.body.append(b); show();
+    setInterval(()=>{ if(want!==null&&dusk.ready()){ dusk.now(want); want=null; } show(); },200); }
+
   // resolution follows the graphics chip, which slows down as it warms up. The canvas stays as large as the window and the renderer enlarges its picture to it, see enlarge.js. Its own pictures are made
   // exactly as large as is drawn: a multisampled one is copied out whole, however little of it is used. Making them anew takes a moment, so the size goes in steps
   const max=phone?1.1e6:1.3e6; const STEPS=[.5,.58,.66,.73,.8,.9,1]; let W=0,H=0,w=0,h=0,qi=phone?4:3,q=STEPS[qi];
