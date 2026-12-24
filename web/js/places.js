@@ -5,7 +5,7 @@ const W=-.42, D=.24, L=1.23, U=2.88, B=-3.72, B2=-2.07, PI=Math.PI;
 // wall kinds: 0 green dado, .11 white square tile with a brick band, .15 tan split tile, .19 washed pebble below, .23 pale blue mosaic, .5 all white
 export const S={ green:{wall:{mat:M.WALL,tint:0}}, white:{wall:{mat:M.WALL,tint:.11}}, tan:{wall:{mat:M.WALL,tint:.15}}, pebble:{wall:{mat:M.WALL,tint:.19}}, blue:{wall:{mat:M.WALL,tint:.23}}, bare:{wall:{mat:M.WALL,tint:.5}}, raw:{wall:{mat:M.CONCRETE,tint:0}} };
 const DEF={skin:1,wall:{mat:M.WALL,tint:0},floor:{mat:M.TERRAZZO,tint:0},ceil:{mat:M.CEIL,tint:0}};
-export const done=(k)=>{ k.c.faces(k.m,DEF); const m=k.m; m.voids=k.c.v; m.blocks=k.c.blocks; m.exits=k.exits; m.texel=.07;
+export const done=(k)=>{ k.c.faces(k.m,DEF); const m=k.m; m.voids=k.c.v; m.blocks=k.c.blocks; m.exits=k.exits; m.lampList=k.lamps; m.texel=.07;
   // where reflections are gathered: one spot in every hollow large enough to stand about in
   m.env=k.c.v.filter(v=>['step','window','hole','slot','door'].indexOf(v.tag)<0&&(v.hi[0]-v.lo[0])*(v.hi[2]-v.lo[2])>14&&v.hi[1]>1.2).map(v=>{ const c=[0,0]; for(const p of v.poly){ c[0]+=p[0]/v.poly.length; c[1]+=p[1]/v.poly.length; } const f=Math.max(v.lo[1],-.42); return {p:[c[0],Math.max(1.0,f+1.45),c[1]],a:[v.lo[0],f,v.lo[2]],b:[v.hi[0],v.hi[1],v.hi[2]]}; }); const B=[0,2].map(i=>[Math.min(...k.c.v.map(v=>v.lo[i])),Math.max(...k.c.v.map(v=>v.hi[i]))]),T=Math.max(...k.c.v.map(v=>v.hi[1])); const own=k.c.v.filter(v=>!v.way),I=[0,2].map(i=>[Math.min(...own.map(v=>v.lo[i])),Math.max(...own.map(v=>v.hi[i]))]); m.box3={x:B[0],z:B[1],top:T,in:{x:I[0],z:I[1],top:Math.max(...own.map(v=>v.hi[1]))}}; // in: without the ways between, which the sun never reaches
   return m.pack(1024,.07); };

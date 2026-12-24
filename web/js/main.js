@@ -1,13 +1,13 @@
-import {createRenderer} from './render.js'; import {makePlayer} from './player.js'; import {makeInput} from './input.js'; import {START} from './layout.js'; import {makeAudio} from './audio.js'; import {makeWorld} from './world.js'; import {ORDER} from './areas.js'; import {stairwell} from './stairwell-run.js'; import {deepen} from './stairwell-sound.js';
+import {createRenderer} from './render.js'; import {makePlayer} from './player.js'; import {makeInput} from './input.js'; import {START} from './layout.js'; import {makeAudio} from './audio.js'; import {makeWorld} from './world.js'; import {ORDER} from './areas.js'; import {stairwell} from './stairwell-run.js'; import {deepen} from './stairwell-sound.js'; import {makeDusk} from './dusk.js';
 const cv=document.getElementById('view'),veil=document.getElementById('veil'),hint=document.getElementById('hint'),meter=document.getElementById('meter');
 const say=t=>{ veil.textContent=t; veil.hidden=false; veil.style.opacity=1; };
 const phone=matchMedia('(pointer:coarse)').matches;
 let bad=0; addEventListener('error',e=>{ if(!bad++) say('出錯了：'+String(e.message).slice(0,200)); });
 
 // Areas are read and built in a worker. Where a worker is refused the page does it itself.
-const prepare=(()=>{ let w=null,id=0; const wait=new Map(); const here=async n=>(await import('./prep.js')).load(n);
-  try{ w=new Worker(new URL('./prep.js',import.meta.url),{type:'module'}); w.onmessage=e=>{ const p=wait.get(e.data.id); wait.delete(e.data.id); e.data.err?p.no(new Error(e.data.err)):p.ok(e.data.r); }; w.onerror=e=>{ e.preventDefault?.(); w=null; for(const p of wait.values()) p.n?here(p.n).then(p.ok,p.no):p.no(new Error('no worker')); wait.clear(); }; }catch{ w=null; }
-  return (n,url)=>w?new Promise((ok,no)=>{ wait.set(++id,{ok,no,n:url?null:n}); w.postMessage({id,name:n,url}); }):url?Promise.reject(new Error('no worker')):here(n); })();
+const prepare=(()=>{ let w=null,id=0; const wait=new Map(); const here=async(n,u)=>(await import('./prep.js'))[u===1?'night':'load'](n);
+  try{ w=new Worker(new URL('./prep.js',import.meta.url),{type:'module'}); w.onmessage=e=>{ const p=wait.get(e.data.id); wait.delete(e.data.id); e.data.err?p.no(new Error(e.data.err)):p.ok(e.data.r); }; w.onerror=e=>{ e.preventDefault?.(); w=null; for(const p of wait.values()) p.n?here(p.n,p.u).then(p.ok,p.no):p.no(new Error('no worker')); wait.clear(); }; }catch{ w=null; }
+  return (n,url)=>w?new Promise((ok,no)=>{ wait.set(++id,{ok,no,u:url,n:url&&url!==1?null:n}); w.postMessage({id,name:n,url}); }):url&&url!==1?Promise.reject(new Error('no worker')):here(n,url); })();
 const picture=async n=>{ const i=new Image(); i.crossOrigin='anonymous'; i.src=new URL('../data/'+n,import.meta.url).href; await i.decode(); return i; };
 const again=async(f,k=3)=>{ for(;;) try{ return await f(); }catch(e){ if(--k<=0) throw e; await new Promise(r=>setTimeout(r,1500)); } };
 
@@ -22,13 +22,14 @@ async function boot(){
   const [first,sign]=await Promise.all([prepare('main'),picture('signs.jpg')]); await R.addArea(first); R.sign=R.setSign(0,0,sign);
   const later=async()=>{ try{ R.mark=await R.setStrips(await prepare('',new URL('../data/marks.jpg',import.meta.url).href),rest); }catch{ try{ R.mark=R.setSign(0,0,await again(()=>picture('marks.jpg'))); }catch(e){ console.error(e); } } };
   const world=makeWorld(R); world.init(); world.fill('main');
-  const P=makePlayer(world,START),I=makeInput(cv),S=makeAudio(),deep=deepen(S); let well=null; I.any=()=>S.start(); window.__fs={R,P,I,S,world,opt};
+  const P=makePlayer(world,START),I=makeInput(cv),S=makeAudio(),deep=deepen(S); let well=null; I.any=()=>S.start(); const dusk=makeDusk(R,world,prepare); window.__fs={R,P,I,S,world,opt,dusk}; window.__night=t=>dusk.now(t);
 
   // the rest of the school arrives while the stairs are being walked, a bite in every frame
   const fail={}; let resting=[]; const rest=()=>new Promise(r=>{ let done=false; const go=()=>{ if(!done){ done=true; r(); } }; resting.push(go); setTimeout(go,400); });
   (async()=>{ try{ const s=await prepare('',new URL('../data/boards.jpg',import.meta.url).href); R.board=await R.setStrips(s,rest); }catch{ try{ R.board=R.setSign(0,0,await again(()=>picture('boards.jpg'))); }catch(e){ console.error(e); } }
     await later(); const more=new URLSearchParams(location.search).get('with'); for(const n of [...new Set([...(more?[more]:[]),...ORDER])]) try{ // ?with=name tries out a place that is not in the order yet
-      const r=await again(()=>prepare(n)); await rest(); if(r.m.more?.live) await (await import('./'+r.m.more.live+'.js')).live(window.__fs,r,rest); await R.addArea(r,rest); await rest(); if(r.D.room!==1){ world.fill(n); if(n==='stairwell') well=stairwell(R,world,P); } else { world.furnish(n); world.ready(n); } }catch(e){ console.error(e); fail[n]=String(e.message||e).slice(0,120); } })();
+      const r=await again(()=>prepare(n)); await rest(); if(r.m.more?.live) await (await import('./'+r.m.more.live+'.js')).live(window.__fs,r,rest); await R.addArea(r,rest); await rest(); if(r.D.room!==1){ world.fill(n); if(n==='stairwell') world.well=well=stairwell(R,world,P); } else { world.furnish(n); world.ready(n); } }catch(e){ console.error(e); fail[n]=String(e.message||e).slice(0,120); }
+    for(const n of ['main',...ORDER]) try{ await dusk.fetch(n,rest); }catch(e){ console.error('no night for '+n,e); } })();
 
   let hintT=0; const tell=(t,ms)=>{ if(hint.textContent!==t) hint.textContent=t; hint.style.opacity=1; clearTimeout(hintT); hintT=setTimeout(()=>{ hint.style.opacity=0; },ms); };
   let auto=false; const gi=gl.getExtension('WEBGL_debug_renderer_info'),gpu=gi?String(gl.getParameter(gi.UNMASKED_RENDERER_WEBGL)):'';

@@ -183,7 +183,7 @@ export function plan(){ const k=new Kit('library'),H=9.2,X1=12.9,Z1=25.3,ZM=18.9
   // ---- ways on
   k.leave('slit',hall,1,1.6,D); k.leave('wade',hall,1,12.6,W); k.leave('ramp',hall,3,Z1-12.6,W,'lo'); k.leave('dive',hall,2,1.5,W); k.leave('wade',hall,2,11.4,W);
   k.leave('z',hall,3,2.6,U); k.leave('up',hall,2,4.0,U,'lo'); k.leave('dark',hall,1,22.9,U);
-  finish(k.m,(m,b)=>{ b.in={x:[3.6,15],z:[3.2,14.6],top:0}; // the sun only comes in through the north wall: its map need cover no more than the water those windows light
+  finish(k.m,(m,b)=>{ m.moon={x0:-7.5,z0:-1,size:34}; b.in={x:[3.6,15],z:[3.2,14.6],top:0}; // the sun only comes in through the north wall: its map need cover no more than the water those windows light
     // where reflections are gathered: over the nave, in the two walking aisles, on the gallery
     m.env=[[5.2,1.15,8.5,2.8,0,7.6,18.5],[1.25,1.15,9.5,.34,0,2.2,19],[11.6,1.15,9.5,10.6,0,12.56,19],[6.4,4.4,21.8,0,ZM,X1,Z1]].map(([x,y,z,a,c,b,d])=>({p:[x,y,z],a:[a,y>3?U:W,c],b:[b,H,d]}));
     for(const q of m.quads){ if(q.mat===M.WOOD&&!q.coarse&&!q.face?.way){ const Y=[0,q.u[1],q.v[1],q.u[1]+q.v[1]].map(v=>q.o[1]+v),lo=Math.min(...Y),hi=Math.max(...Y); q.coarse=lo>1.4||hi<-1.1?2:lo<-1.5&&hi>1.5?1.5:1; } // how finely a board is cut up for the bend of the water: less, far from its surface
@@ -192,7 +192,7 @@ export function plan(){ const k=new Kit('library'),H=9.2,X1=12.9,Z1=25.3,ZM=18.9
   for(const [a,b] of [[2.9,11.2],[14.0,21.4]]) solid.push([X1+.03,B,a,X1+.1,H,b]); for(const [a,b] of [[0,10.9],[14.3,21.0]]) solid.push([-.1,B,a,-.03,H,b]); solid.push([3.2,B,Z1+.03,7.3,H,Z1+.1]); // the outer walls, between the ways on
   k.m.more={live:'library',solid}; k.books=bk.n; return k; }
 // ---- on the page ----
-const PATCH=[1.9,3.5,16.7,10.9]; // the part of the water plane, x0 z0 x1 z1, on which everything falls that comes in at the high windows
+const PATCH=[1.9,3.5,16.7,10.9],PATCHN=[-6.1,8.4,10.4,26.6]; // the part of the water plane, x0 z0 x1 z1, on which everything falls that comes in at the high windows
 // fs: the page's own {R,P,world}. r: the place as prep.js hands it over, not yet given to the renderer. Called once.
 export async function live(fs,r,rest=async()=>{}){ const {R,world}=fs,v=r.verts,name=r.name;
   for(let i=0;i<v.length;i+=15) if(v[i+7]>7.9&&v[i+7]<9.1){ const f=v[i+14]*100%1,near=Math.abs(f-.19)<.02; if(near||Math.abs(f-.13)<.02){ v[i+7]-=8; v[i+13]=(v[i+13]&~63)+M.BOARD; v[i+14]=near?DETAIL:0; } }
@@ -202,7 +202,7 @@ export async function live(fs,r,rest=async()=>{}){ const {R,world}=fs,v=r.verts,
   const url=new URL('../data/library.jpg',import.meta.url).href; let tex=null; try{ tex=await R.setStrips(await (await import('./prep.js')).strips(url,256),rest); }catch(e){ const i=new Image(); i.crossOrigin='anonymous'; i.src=url; await i.decode(); tex=R.setSign(0,0,i); }
   let boards=R.board; const frame=R.frame,drawn=()=>{ const o=String(R.op||''); return o.startsWith('mirror ')?o.slice(7):R.area?.name; }; // dust in the sun, drawn over the finished picture; if the browser will not have it the library does without
   let beams=null; try{ const big=(r.m.blocks||[]).filter(b=>!b.way&&(b.tag==='step'||['case','post','gallery','mass'].includes(b.tag)&&b.hi[0]>.5&&b.lo[0]<12.4)).map(b=>[b.lo,b.hi]);
-    big.push([[-1,-5,-1],[2.5,-.42,26]],[[10.3,-5,-1],[14,-.42,26]],[[-1,-5,21.8],[14,-.42,26]]); beams=(await import('./library-beams.js')).makeBeams(R,big,PATCH); }catch(e){ console.warn('no beams',e); }
+    big.push([[-1,-5,-1],[2.5,-.42,26]],[[10.3,-5,-1],[14,-.42,26]],[[-1,-5,21.8],[14,-.42,26]]); beams=(await import('./library-beams.js')).makeBeams(R,big,PATCH,PATCHN); }catch(e){ console.warn('no beams',e); }
   R.frame=(cam,W,H,dt,fbo=null,w=W,h=H)=>{ R.op=''; frame(cam,W,H,dt,fbo,w,h); if(beams&&R.area?.name===name) beams(R.area,cam,W,H,dt,fbo,w,h); }; Object.defineProperty(R,'board',{configurable:true,get:()=>drawn()===name?tex:boards,set:x=>{ boards=x; }});
   // loose things with print on them
   const {KIND:BODY}=await import('./bodies.js'),{Mesh}=await import('./geom.js'),X=PRINT.box,q=(b,m=0)=>[b[0]/PRINT.w,(b[1]+b[3])/PRINT.h,(b[0]+b[2])/PRINT.w,b[1]/PRINT.h],bit=b=>[(b[0]+4)/PRINT.w,(b[1]+b[3]*.3)/PRINT.h,(b[0]+7)/PRINT.w,(b[1]+b[3]*.3-2)/PRINT.h],P=M.BOARD;

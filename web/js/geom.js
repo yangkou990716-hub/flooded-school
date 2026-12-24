@@ -105,10 +105,10 @@ export class Mesh {
   // render buffers, split exactly at the water plane so each half can be bent by refraction on its own
   build(vcol,maxEdge=.42,tube=null){
     // coarse sets hold each flat face in as few triangles as it needs; only refraction bends faces and needs the fine ones
-    const vb=[],ia=[],ib=[],ca=[],cb=[],cast=[]; let nv=0; const F=[]; // floats: pos3 n3 uv2 lm2 col3 mat tint
+    const vb=[],ia=[],ib=[],ca=[],cb=[],cast=[]; let nv=0,qi=-1; const F=[],QA=this.quadAt=[]; // floats: pos3 n3 uv2 lm2 col3 mat tint
     const push=(p,n,uv,lm,col,mat,tint)=>{ F.push(p[0],p[1],p[2],n[0],n[1],n[2],uv[0],uv[1],lm[0],lm[1],col[0],col[1],col[2],mat,tint); return nv++; };
     const lerp=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
-    for(const fine of [true,false]) for(const q of this.quads){ if(q.live||q.hide||(!fine&&q.cast)) continue; if(q.cast){ const L=(q.half?[[0,0],[1,0],[0,1]]:[[0,0],[1,0],[1,1],[0,1]]).map(([a,b])=>[0,1,2].map(k=>q.o[k]+q.u[k]*a+q.v[k]*b)); // cut at the water, where sunlight bends
+    for(const fine of [true,false]) for(const q of this.quads){ if(++qi===this.quads.length) qi=0; if(q.live||q.hide||(!fine&&q.cast)) continue; QA.push(nv,qi); if(q.cast){ const L=(q.half?[[0,0],[1,0],[0,1]]:[[0,0],[1,0],[1,1],[0,1]]).map(([a,b])=>[0,1,2].map(k=>q.o[k]+q.u[k]*a+q.v[k]*b)); // cut at the water, where sunlight bends
         for(const s of [1,-1]){ const o=[]; for(let i=0;i<L.length;i++){ const a=L[i],b=L[(i+1)%L.length],p=a[1]*s,r=b[1]*s; if(p>=0) o.push(a); if((p>0&&r<0)||(p<0&&r>0)) o.push(lerp(a,b,p/(p-r)).map((v,k)=>k===1?0:v)); } if(o.length>2&&(s>0||o.some(v=>v[1]<-1e-6))){ const id=o.map(v=>push(s<0&&v[1]>-1e-6?[v[0],-1e-5,v[2]]:v,q.n,[0,0],[0,0],[0,0,0],0,0)); for(let k=1;k+1<id.length;k++) cast.push(id[0],id[k],id[k+1]); } } continue; }
       if(q.leaf) (this.leafAt??=[]).push([nv,q.leaf]); else if(this.leafAt?.length&&this.leafAt.at(-1)[1]) this.leafAt.push([nv,0]); const U=len(q.u),W=Math.max(len(q.v),q.w?len(add(q.v,q.w)):0),far=q.coarse||1, one=!fine&&!q.w&&!q.nf, nu=one?1:Math.max(1,Math.ceil(U/(maxEdge*far))),nw=one||q.half?1:Math.max(1,Math.ceil(W/(maxEdge*far)));
       const uo=q.uv||[0,0], tint=q.tint||0, mat=q.mat+(q.outdoor?64:0)+(q.way||q.face?.way?256:0)+(q.face?.ref&&q.face.ref(q.o[0],q.o[2])-q.face.f(q.o[0],q.o[2])>.5?512:0), eu=norm(q.u), sk=(q.v[0]*eu[0]+q.v[1]*eu[1]+q.v[2]*eu[2]);
@@ -127,7 +127,7 @@ export class Mesh {
         if(q.half) { i=nu; j=nw; }
       }
     }
-    let vi=0; this.leafAt?.push([nv,0]); for(const t of this.tubes){ const vs=this.tubeVerts(t),s=t.seg,base=nv; for(const v of vs){ const c=vcol?[vcol[vi],vcol[vi+1],vcol[vi+2]]:[.3,.3,.3],l=tube?tube(vi/3):0; vi+=3; push(v.p,v.n,v.uv,[-1,l],c,t.mat+(t.outdoor?64:0),t.tint||0); }
+    let vi=0; this.leafAt?.push([nv,0]); QA.push(nv,-1); for(const t of this.tubes){ const vs=this.tubeVerts(t),s=t.seg,base=nv; for(const v of vs){ const c=vcol?[vcol[vi],vcol[vi+1],vcol[vi+2]]:[.3,.3,.3],l=tube?tube(vi/3):0; vi+=3; push(v.p,v.n,v.uv,[-1,l],c,t.mat+(t.outdoor?64:0),t.tint||0); }
       for(let k=0;k+1<t.rings;k++) for(let i=0;i<s;i++){ const j=(i+1)%s,a=base+k*s+i,b=base+k*s+j,c=a+s,d=b+s; const y0=Math.min(vs[k*s].p[1],vs[(k+1)*s].p[1]),y1=Math.max(vs[k*s].p[1],vs[(k+1)*s].p[1]); const tr=[a,b,d,a,d,c]; if(y0+y1>=0){ ia.push(...tr); ca.push(...tr); } else { ib.push(...tr); cb.push(...tr); } } }
     return {verts:new Float32Array(F),stride:15,above:new Uint32Array(ia),below:new Uint32Array(ib),aboveC:new Uint32Array(ca),belowC:new Uint32Array(cb),cast:new Uint32Array(cast),nv};
   }
