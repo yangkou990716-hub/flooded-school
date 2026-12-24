@@ -7,24 +7,24 @@ export const step=1.0;
 export const HALL={x0:0,x1:108,z0:-25.4,z1:-22.6,y:F,h:2.9};
 const {z0:N,z1:Z,h:H}=HALL, MID=(N+Z)/2, TOP=F+H, W=.2; // W: how thick its walls are
 export const SAME={x:76,by:HALL.z1-HALL.z0+W,deep:W/2}; // where the corridor opens on itself, how far apart it lies from itself, and how much of the wall between the two belongs to each
-export const ODD=[44,-1], DROP=[12.34,-24.47]; // the door that is not like the others; where the ceiling lets a drop through now and then
+export const ODD=[48,-1], DROP=[12.34,-24.47]; // the door that is not like the others; where the ceiling lets a drop through now and then
 // ---- the printed sheet
 const uv=(n,a=0,b=0,c=1,d=1)=>{ const [x,y,w,h]=SHEET[n],s=SHEET.size; return [(x+w*a)/s,(y+h*(1-b))/s,(x+w*c)/s,(y+h*(1-d))/s]; }; // from (a,b) to (c,d), as shares of the picture, b upwards. a>c turns it round
 const dice=sd=>()=>(sd=sd*48271%2147483647)/2147483647;
 // ---- one door. f: a frame on the wall, its foot on the floor, c=0 the face of the wall
 // pieces that are not in every picture, by number (see nightdoors-live.js), and how deep in the wall all shut panes lie: one plane on either side
-export const PART={lit:2,shutN:3,shutS:4,offW:5,offE:6,air:10,fine:100,glass:200}, GLASS=.062, CELL=6; // CELL: small things are numbered by the stretch of corridor they stand in, this long
+export const PART={lit:2,offW:5,offE:6,air:10,fine:100,glass:200,dull:299}, GLASS=.062, CELL=6; // CELL: small things are numbered by the stretch of corridor they stand in, this long
 const LW=.89, LH=2.055, w=LW/2, PANE=[-.23,1.16,.23,1.78], PANEL=[-.30,.17,.30,.93], DEEP=GLASS+.004; // width and height of the leaf, its glass, the moulding below it (as in tools/art/nightdoors.py), and how deep the opening of a shut door is
 const disc=(k,f,a,b,c,r,mat,o={})=>{ const {seg:n=14,...q}=o; k.m.quads.push({o:f.P([a-r,b-r,c]),u:f.D([2*r,0,0]),v:f.D([0,2*r,0]),n:f.D([0,0,1]),mat,texel:.05,...q,polys:[[...Array(n)].map((_,i)=>[.5+.5*Math.cos(i/n*2*PI),.5+.5*Math.sin(i/n*2*PI)])]}); };
 const hollow=(k,f,a0,a1,c0,c1,h,o)=>k.room([[a0,c0],[a1,c0],[a1,c1],[a0,c1]].map(([a,c])=>{ const p=f.P([a,0,c]); return [p[0],p[2]]; }),f.o[1],h,o);
 const box=(x0,z0,x1,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
 const fine=f=>({leaf:PART.fine+Math.max(0,Math.floor(f.o[0]/CELL))}); // what nobody can make out from afar, and is left out there
 // the leaf by itself, hung at depth c: painted wood round the glass, a moulding below, a round lock. s: 1 the lock is on the right. o.pane: what the glass is numbered, null for an opening without any
-export function leaf(k,f,n,c,s,o={}){ const {pane=0,lock=1,...e}=o,d_={...fine(f),...e},q=(a0,b0,a1,b1)=>f.quad([a0,b0,c],[a1-a0,0,0],[0,b1-b0,0],M.DECAL,{uvr:uv('leaf'+n,.5+s*a0/LW,b0/LH,.5+s*a1/LW,b1/LH),texel:.075,...e}),[x0,y0,x1,y1]=PANE;
+export function leaf(k,f,n,c,s,o={}){ const {pane=PART.dull,lock=1,...e}=o,d_={...fine(f),...e},q=(a0,b0,a1,b1)=>f.quad([a0,b0,c],[a1-a0,0,0],[0,b1-b0,0],M.DECAL,{uvr:uv('leaf'+n,.5+s*a0/LW,b0/LH,.5+s*a1/LW,b1/LH),texel:.075,...e}),[x0,y0,x1,y1]=PANE;
   q(-w,-.02,x0,LH); q(x1,-.02,w,LH); q(x0,-.02,x1,y0); q(x0,y1,x1,LH);
   const t=.018,m=(a,b,d,g,p,r,sk)=>f.box([a,b,c+p],[d,g,c+r],M.DOOR,{skip:'z'+sk,texel:.12,tint:.3,...d_}); m(x0-t,y0-t,x0,y1+t,-.016,.011,''); m(x1,y0-t,x1+t,y1+t,-.016,.011,''); m(x0,y0-t,x1,y0,-.016,.011,'xX'); m(x0,y1,x1,y1+t,-.016,.011,'xX');
   { const [a,b,d,g]=PANEL,z=.02; m(a,b,a+z,g,0,.010,''); m(d-z,b,d,g,0,.010,''); m(a+z,b,d-z,b+z,0,.010,'xX'); m(a+z,g-z,d-z,g,0,.010,'xX'); }
-  if(pane!==null) f.quad([x0,y0,c-.014],[x1-x0,0,0],[0,y1-y0,0],M.DARKGLASS,{texel:.12,...e,...(pane?{leaf:pane}:{})});
+  if(pane!==null) f.quad([x0,y0,c-.014],[x1-x0,0,0],[0,y1-y0,0],M.DARKGLASS,{texel:.12,...e,leaf:e.leaf||pane});
   const a=.385*s,b=1.0; if(lock){ disc(k,f,a,b,c+.006,.033,M.ALU,d_); f.tube([a,b,c],[a,b,c+.006],.033,M.ALU,14,{step:.1}); f.tube([a,b,c+.006],[a,b,c+.036],.012,M.ALU,8,{step:.1}); f.tube([a,b,c+.032],[a,b,c+.040],.021,M.ALU,14,{step:.1}); f.tube([a,b,c+.038],[a,b,c+.060],.0265,M.ALU,14,{step:.1}); disc(k,f,a,b,c+.060,.0265,M.ALU,d_); disc(k,f,a,b,c+.0605,.006,M.NOSING,{seg:8,...d_}); }
   for(const y of [.24,1.04,1.84]) f.box([-s*w-.011,y,c],[-s*w+.011,y+.09,c+.009],M.ALU,{skip:'z',texel:.1,...d_}); }
 // a leaf that stands open, seen from both sides. b: the frame of its door, th: how far it is turned into the room, n and m: its two faces
@@ -37,10 +37,12 @@ function plate(f,a,age,t){ const L=.5,h=.23,e=[0,-Math.sin(t),Math.cos(t)],v=[0,
 function transom(f,t,k,pane){ const y0=2.105,y1=2.545,g=.035,C=Math.cos(t),q=Math.sin(t),P=(a,b,z)=>[a,y1-(y1-b)*C+z*q,-.045+(y1-b)*q+z*C],U=(b,z)=>[0,b*C+z*q,-b*q+z*C]; // b up along the pane, z out of it
   const bar=(a0,b0,a1,b1)=>{ const X=[a1-a0,0,0],Y=U(b1-b0,0),o={texel:.12,tint:.3,...fine(f)}; f.quad(P(a0,b0,.012),X,Y,M.DOOR,{texel:.12,tint:.3}); f.quad(P(a0,b1,.012),X,U(0,-.03),M.DOOR,o); f.quad(P(a0,b0,-.018),X,U(0,.03),M.DOOR,o); f.quad(P(a1,b0,.012),U(0,-.03),Y,M.DOOR,o); f.quad(P(a0,b0,-.018),U(0,.03),Y,M.DOOR,o); };
   if(t){ const n=f.D([0,q,C]),p=f.P(P(0,(y0+y1)/2,.002)),e=[f.P([-w,0,0])[0],f.P([w,0,0])[0]].sort((a,b)=>a-b); k.ajar??=[]; pane=PART.air+k.ajar.length; k.ajar.push({id:pane,n,p,box:[...e,f.o[1]+y0-.02,f.o[1]+y1,p[2]-.11]}); for(const s of [-1,1]) f.tube([s*(w-.012),y0+.10,-.07],P(s*(w-.012),y0+.06,-.01),.004,M.ALU,4,{step:.5}); }
-  bar(-w,y0,-w+g,y1); bar(w-g,y0,w,y1); bar(-w+g,y0,w-g,y0+g); bar(-w+g,y1-g,w-g,y1); f.quad(P(-w+g,y0+g,t?.002:.045-GLASS),[2*(w-g),0,0],U(y1-y0-2*g,0),M.DARKGLASS,{texel:.12,...(pane?{leaf:pane}:{})}); }
+  bar(-w,y0,-w+g,y1); bar(w-g,y0,w,y1); bar(-w+g,y0,w-g,y0+g); bar(-w+g,y1-g,w-g,y1); f.quad(P(-w+g,y0+g,t?.002:.045-GLASS),[2*(w-g),0,0],U(y1-y0-2*g,0),M.DARKGLASS,{texel:.12,leaf:pane}); }
+// what a lit corridor throws into a dark room, made stronger than it is, so that the room can be seen: thin rods across the doorway, only there for the bake. f: the inner face of the wall
+const spill=(f,e)=>{ for(let i=0;i<6;i++) f.quad([-.37+i*.145,.12,-.02],[.02,0,0],[0,1.86,0],M.FROST,{emit:[e,1.06*e,.97*e],tube:true,hide:1,texel:.6}); };
 const frame=(f)=>{ for(const a of [-1,1]) f.box(a<0?[-.53,-.02,0]:[w,-.02,0],a<0?[-w,2.63,.014]:[.53,2.63,.014],M.DOOR,{skip:'zy',texel:.09}); f.box([-w,2.545,0],[w,2.63,.014],M.DOOR,{skip:'zxX',texel:.09}); };
 // the opening, its frame, what is over it, the plate beside it; and in it, unless o.open, the shut leaf. An open doorway is made of two of these back to back, each with half of the wall
-function door(k,f,o){ const s=o.s||1,d=o.open?W/2:DEEP,pane=o.pane||0; hollow(k,f,-.5,.5,-d,.03,2.6,{wall:{open:1},ceil:{open:1},tag:'door'}); // its sides are hidden by the frame, its back by the leaf
+function door(k,f,o){ const s=o.s||1,d=o.open?W/2:DEEP,pane=o.pane||PART.dull; hollow(k,f,-.5,.5,-d,.03,2.6,{wall:{open:1},ceil:{open:1},tag:'door'}); // its sides are hidden by the frame, its back by the leaf
   if(!o.open) f.quad([-.5,-.05,-DEEP],[1,0,0],[0,2.7,0],M.NOSING,{hide:1,texel:.6}); // only for the bake, so that nothing shines in from behind
   frame(f); for(const x of [-w,w]) x<0?f.quad([x,-.02,0],[0,0,-d],[0,2.6,0],M.DOOR,{texel:.09}):f.quad([x,-.02,-d],[0,0,d],[0,2.6,0],M.DOOR,{texel:.09});
   f.quad([-w,2.545,-d],[2*w,0,0],[0,0,d],M.DOOR,{texel:.09}); f.box([-w,LH,-d],[w,2.105,-.012],M.DOOR,{skip:'zxX',texel:.09}); transom(f,o.air||0,k,pane); if(!o.inner) plate(f,.77,o.age||0,o.sunk||0);
@@ -71,7 +73,7 @@ export function plan(){ const k=new Kit('nightdoors'),at=(x,s)=>k.fr([x,F,s>0?N:
   // ---- the doors: every four metres, on both sides. No leaf is worn like the one beside it or across from it
   const r=dice(4177),LOOK={'4,1':{n:0,age:0},'4,-1':{n:5,age:1},'8,1':{n:3,age:2,sunk:.035},'8,-1':{n:1,age:0,air:.24},'12,1':{n:4,age:1},'12,-1':{n:7,age:3,sunk:.075}},GONE={[SAME.x+',1']:1,[SAME.x+',-1']:1,'28,1':1,'92,-1':1};
   const PANES={1:{run:0},'-1':{run:0}}; k.panes=[]; // the panes of up to three doors in a row have one number. run: those with no open door between them
-  for(let x=4;x<=104;x+=4) for(const s of [1,-1]){ const o=LOOK[x+','+s]??={n:0,age:Math.min(3,r()*r()*5.4|0),sunk:r()<.34?.015+.06*r():0,air:x===80&&s===1?.17:0,fresh:1}; if(o.fresh) do o.n=r()*8|0; while([[x-4,s],[x-8,s],[x,-s],[x-4,-s]].some(p=>LOOK[p.join()]?.n===o.n)); const open=GONE[x+','+s],odd=x===ODD[0]&&s===ODD[1],e=PANES[s]; if(open) e.run++,e.g=null; else{ if(!e.g||e.g.n>2) k.panes.push(e.g={id:PART.glass+k.panes.length,s,run:e.run,x0:x-.6,n:0}); e.g.n++; e.g.x1=x+.6; } door(k,at(x,s),{...o,open,odd,pane:open||odd?0:e.g.id}); }
+  for(let x=4;x<=104;x+=4) for(const s of [1,-1]){ const o=LOOK[x+','+s]??={n:0,age:Math.min(3,r()*r()*5.4|0),sunk:r()<.34?.015+.06*r():0,air:x===80&&s===1?.17:0,fresh:1}; if(o.fresh) do o.n=r()*8|0; while([[x-4,s],[x-8,s],[x,-s],[x-4,-s]].some(p=>LOOK[p.join()]?.n===o.n)); const open=GONE[x+','+s],odd=x===ODD[0]&&s===ODD[1],e=PANES[s]; if(open) k.panes.push({id:PART.glass+k.panes.length,s,run:++e.run+.5,x0:x-.46,x1:x+.46,y0:2.08}),e.g=null; else{ if(!e.g||e.g.n>2) k.panes.push(e.g={id:PART.glass+k.panes.length,s,run:e.run,x0:x-.6,n:0}); e.g.n++; e.g.x1=x+.6; } door(k,at(x,s),{...o,open,odd,pane:odd?0:open?PART.glass+k.panes.length-1:e.g.id}); }
   // ---- overhead: beams, the fire main, the tubes
   for(let x=2;x<HALL.x1;x+=4) k.beam([x,N],[x,Z],TOP,{floor:F,h:.26,w:.24});
   k.pipes([[0,Z-.26],[HALL.x1,Z-.26]],TOP-.30,{set:[[0,.034,.95]]});
@@ -82,15 +84,15 @@ export function plan(){ const k=new Kit('nightdoors'),at=(x,s)=>k.fr([x,F,s>0?N:
   // ---- what hangs on the wall between two doors: once
   { const f=at(26,-1),I=M.IRON,q={skip:'z',tint:.95,texel:.06}; f.box([-.33,.42,0],[.33,1.42,.19],I,q); f.box([-.30,.45,.19],[.30,1.39,.197],I,q); f.quad([-.21,1.02,.1985],[.42,0,0],[0,.21,0],M.DECAL,{uvr:uv('hydrant'),texel:.05}); f.box([.205,.84,.197],[.235,.96,.222],M.ALU,{texel:.1}); f.block([-.33,.42,0],[.33,1.42,.2],'prop'); }
   // ---- 28: a classroom. Everything is in its place, and every desk has been turned to the door
-  { const x=28,z=N-W,b=at(x,1),X=[26,34],far=z-7.4; k.classbox(30,z-3.7,0,F,{l:8,w:7.4,h:H,walls:['','n','',''],lamps:[]}); door(k,inner(x,1),{open:1,inner:1}); swung(k,b,1.80,2,6);
+  { const x=28,z=N-W,b=at(x,1),X=[26,34],far=z-7.4; k.classbox(30,z-3.7,0,F,{l:8,w:7.4,h:H,walls:['','n','',''],lamps:[]}); door(k,inner(x,1),{open:1,inner:1}); spill(inner(x,1),11); swung(k,b,1.80,2,6);
     k.masses([[box(X[0],far,X[0]+1.45,z-1.5),F-.1,D],[box(X[0]+1.45,far,X[0]+1.75,z-1.5),F-.1,F+RISE]],{side:M.TERRAZZO,st:.12}); k.exit('room',[X[0]+.72,far+.05],-PI/2,D); // the platform in front, and at its far end the way on
     const f=k.fr([X[0],D,z-4.2],-PI/2); f.quad([-1.8,.80,.03],[3.6,0,0],[0,1.09,0],M.DECAL,{uvr:uv('board'),texel:.06}); for(const [a,c,e,g] of [[-1.85,.75,1.85,.80],[-1.85,1.89,1.85,1.94],[-1.85,.8,-1.8,1.89],[1.8,.8,1.85,1.89]]) f.box([a,c,0],[e,g,.05],M.WOOD,{texel:.12,skip:'z'}); f.box([-1.6,.725,0],[1.6,.75,.11],M.WOOD,{texel:.12});
-    { const g=inner(32,1); frame(g); g.box([-w,LH,0],[w,2.105,.012],M.DOOR,{skip:'zxX',texel:.09}); g.quad([-w,-.02,.003],[LW,0,0],[0,LH+.02,0],M.DOOR,{texel:.09}); g.quad([-w,2.105,.003],[LW,0,0],[0,.44,0],M.DARKGLASS,{texel:.12}); // the other door of the room, and the cupboard somebody pushed in front of it
+    { const g=inner(32,1); frame(g); g.box([-w,LH,0],[w,2.105,.012],M.DOOR,{skip:'zxX',texel:.09}); g.quad([-w,-.02,.003],[LW,0,0],[0,LH+.02,0],M.DOOR,{texel:.09}); g.quad([-w,2.105,.003],[LW,0,0],[0,.44,0],M.DARKGLASS,{texel:.12,leaf:PART.dull}); // the other door of the room, and the cupboard somebody pushed in front of it
       const C=M.CABINET,q={texel:.07,tint:.3}; g.box([-.50,.06,.04],[.42,1.84,.48],C,{...q,skip:'z'}); g.box([-.47,-.02,.07],[.39,.06,.46],C,{...q,skip:'zYy',tint:.7}); for(const [a,c] of [[-.49,-.045],[-.035,.41]]) g.box([a,.09,.48],[c,1.81,.487],C,{...q,skip:'z'}); for(const a of [-.075,-.025]) g.box([a,.95,.487],[a+.02,1.07,.503],M.ALU,{texel:.1,skip:'z'}); g.block([-.5,-.1,.04],[.42,1.84,.49],'prop'); }
     const dm=deskMesh(),cm=chairMesh(),e=dice(53); for(let i=0;i<4;i++) for(let j=0;j<5;j++){ const px=29.35+i*1.12+.03*Math.sin(i*7+j*3),pz=z-1.35-j*1.28+.03*Math.sin(i*5+j*11),a=Math.atan2(-(N+.1-pz),x-px)+.05*(e()-.5),c=Math.cos(a),q=Math.sin(a); settle(k,dm,px,F,pz,a,e()*4|0); settle(k,cm,px-.41*c,F,pz+.41*q,a+.06*(e()-.5)); k.fr([px,F,pz],-a).block([-.60,-.1,-.31],[.21,.72,.31],'railing'); } }
   // ---- 92: a room that is only water
-  { const x=92,z=Z+W,b=at(x,-1); k.room(box(88,z,96,z+7),B,TOP-B,{...S.green,ref:F,tag:'pool'}); k.mass(box(x-.58,z,x+.58,z+.06),F-.14,F,{side:M.TERRAZZO,st:.12,texel:.05}); door(k,inner(x,-1),{open:1,inner:1}); swung(k,b,1.66,3,0); for(const a of [90,94]) k.beam([a,z],[a,z+7],TOP,{floor:F,h:.34}); k.exit('z',[x,z+6.95],PI/2,D); }
+  { const x=92,z=Z+W,b=at(x,-1); k.room(box(88,z,96,z+7),B,TOP-B,{...S.green,ref:F,tag:'pool'}); k.mass(box(x-.58,z,x+.58,z+.06),F-.14,F,{side:M.TERRAZZO,st:.12,texel:.05}); door(k,inner(x,-1),{open:1,inner:1}); spill(inner(x,-1),5); swung(k,b,1.66,3,0); for(const a of [90,94]) k.beam([a,z],[a,z+7],TOP,{floor:F,h:.34}); k.exit('z',[x,z+6.95],PI/2,D); }
   // ---- 76: through these two, facing each other, one comes out of the other. Their leaves are folded back against the wall
-  for(const s of [1,-1]){ const f=at(SAME.x,s),g=f.at(-LW-.012,0,0),n=s>0?5:2; hollow(k,f,-.5,.5,-SAME.deep-.6,-SAME.deep,2.6,{wall:{open:1},ceil:{open:1},floor:{open:1},tag:'same'}); leaf(k,g,n,.057,-1,{pane:null}); g.box([-w,.004,.022],[w,LH,.057],M.DOOR,{skip:'zZ',texel:.09}); leaf(k,f,n,.014-SAME.deep,1,{leaf:s>0?PART.shutN:PART.shutS,lock:0}); }
+  for(const s of [1,-1]){ const f=at(SAME.x,s),g=f.at(-LW-.012,0,0),n=s>0?5:2; hollow(k,f,-.5,.5,-SAME.deep-.6,-SAME.deep,2.6,{wall:{open:1},ceil:{open:1},floor:{open:1},tag:'same'}); leaf(k,g,n,.057,-1,{pane:null}); g.box([-w,.004,.022],[w,LH,.057],M.DOOR,{skip:'zZ',texel:.09}); f.quad([-.5,-.05,-SAME.deep],[1,0,0],[0,2.7,0],M.DOOR,{hide:1,texel:.3}); } // for the bake it is shut: as much light comes in as goes out
   k.m.things=[...[[6.1,-23.3,.7,.34],[21.6,-24.75,2.1,.62],[35.3,-23.2,.2,.11],[55.7,-24.6,1.3,.80],[77.9,-23.35,2.7,.45],[88.6,-24.9,.5,.27]].map(([x,z,a,v])=>['paper',x,z,a,{mode:'float',y:-.003,v}]),['chair',74.55,-22.98,1.72,{y:F,floor:F,v:.3}]];
   k.m.more={live:'nightdoors-live',ajar:k.ajar,panes:k.panes}; return k; }
