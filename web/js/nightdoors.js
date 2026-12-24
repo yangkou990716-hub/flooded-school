@@ -15,7 +15,7 @@ const dice=sd=>()=>(sd=sd*48271%2147483647)/2147483647;
 // pieces that are not in every picture, by number (see nightdoors-live.js), and how deep in the wall all shut panes lie: one plane on either side
 export const PART={lit:2,air:10,fine:100,glass:200,dull:299,hall:300,room:400}, GLASS=.062, CELL=6, HULL=9; // small things are numbered by the stretch of corridor they stand in, CELL long, the corridor itself by stretches of HULL
 // what is built behind its walls: from and to in x, on which side, and from where on it can be seen through its door: [middle, how far from it]
-export const ROOMS=[[-99,0,0,-9,10.6],[15,22,1,18,11],[22,35,1,28,14],[58,67,1,62,11],[86,97,-1,92,14],[108,199,0,117,11]];
+export const ROOMS=[[-99,0,0,0,999],[15,22,1,18,11],[22,35,1,28,14],[58,67,1,62,11],[86,97,-1,92,14],[108,199,0,108,999]]; // the ways on at its two ends are always in sight
 const LW=.89, LH=2.055, w=LW/2, PANE=[-.23,1.16,.23,1.78], PANEL=[-.30,.17,.30,.93], DEEP=GLASS+.004; // width and height of the leaf, its glass, the moulding below it (as in tools/art/nightdoors.py), and how deep the opening of a shut door is
 const disc=(k,f,a,b,c,r,mat,o={})=>{ const {seg:n=14,...q}=o; k.m.quads.push({o:f.P([a-r,b-r,c]),u:f.D([2*r,0,0]),v:f.D([0,2*r,0]),n:f.D([0,0,1]),mat,texel:.05,...q,polys:[[...Array(n)].map((_,i)=>[.5+.5*Math.cos(i/n*2*PI),.5+.5*Math.sin(i/n*2*PI)])]}); };
 const hollow=(k,f,a0,a1,c0,c1,h,o)=>k.room([[a0,c0],[a1,c0],[a1,c1],[a0,c1]].map(([a,c])=>{ const p=f.P([a,0,c]); return [p[0],p[2]]; }),f.o[1],h,o);
