@@ -13,7 +13,9 @@ const uv=(n,a=0,b=0,c=1,d=1)=>{ const [x,y,w,h]=SHEET[n],s=SHEET.size; return [(
 const dice=sd=>()=>(sd=sd*48271%2147483647)/2147483647;
 // ---- one door. f: a frame on the wall, its foot on the floor, c=0 the face of the wall
 // pieces that are not in every picture, by number (see nightdoors-live.js), and how deep in the wall all shut panes lie: one plane on either side
-export const PART={lit:2,offW:5,offE:6,air:10,fine:100,glass:200,dull:299}, GLASS=.062, CELL=6; // CELL: small things are numbered by the stretch of corridor they stand in, this long
+export const PART={lit:2,air:10,fine:100,glass:200,dull:299,hall:300,room:400}, GLASS=.062, CELL=6, HULL=9; // small things are numbered by the stretch of corridor they stand in, CELL long, the corridor itself by stretches of HULL
+// what is built behind its walls: from and to in x, on which side, and from where on it can be seen through its door: [middle, how far from it]
+export const ROOMS=[[-99,0,0,-9,10.6],[15,22,1,18,11],[22,35,1,28,14],[58,67,1,62,11],[86,97,-1,92,14],[108,199,0,117,11]];
 const LW=.89, LH=2.055, w=LW/2, PANE=[-.23,1.16,.23,1.78], PANEL=[-.30,.17,.30,.93], DEEP=GLASS+.004; // width and height of the leaf, its glass, the moulding below it (as in tools/art/nightdoors.py), and how deep the opening of a shut door is
 const disc=(k,f,a,b,c,r,mat,o={})=>{ const {seg:n=14,...q}=o; k.m.quads.push({o:f.P([a-r,b-r,c]),u:f.D([2*r,0,0]),v:f.D([0,2*r,0]),n:f.D([0,0,1]),mat,texel:.05,...q,polys:[[...Array(n)].map((_,i)=>[.5+.5*Math.cos(i/n*2*PI),.5+.5*Math.sin(i/n*2*PI)])]}); };
 const hollow=(k,f,a0,a1,c0,c1,h,o)=>k.room([[a0,c0],[a1,c0],[a1,c1],[a0,c1]].map(([a,c])=>{ const p=f.P([a,0,c]); return [p[0],p[2]]; }),f.o[1],h,o);
@@ -73,8 +75,8 @@ export function plan(){ const k=new Kit('nightdoors'),at=(x,s)=>k.fr([x,F,s>0?N:
   k.mass(box(106.5,N,108,Z),F-.1,D,{side:M.TERRAZZO,st:.12}); k.flight([106.5-2*GO,MID],0,2.8,F,2); k.exit('up',[107.95,MID],0,D,'lo');
   // ---- the doors: every four metres, on both sides. No leaf is worn like the one beside it or across from it
   const r=dice(4177),LOOK={'4,1':{n:0,age:0},'4,-1':{n:5,age:1},'8,1':{n:3,age:2,sunk:.035},'8,-1':{n:1,age:0,air:.24},'12,1':{n:4,age:1},'12,-1':{n:7,age:3,sunk:.075}},GONE={[SAME.x+',1']:1,[SAME.x+',-1']:1,'28,1':1,'92,-1':1};
-  const PANES={1:{run:0},'-1':{run:0}}; k.panes=[]; // the panes of up to three doors in a row have one number. run: those with neither an open door nor a gap between them
-  for(let x=4;x<=104;x+=4) for(const s of [1,-1]){ const o=LOOK[x+','+s]??={n:0,age:Math.min(3,r()*r()*5.4|0),sunk:r()<.34?.015+.06*r():0,air:x===80&&s===1?.17:0,fresh:1}; if(o.fresh) do o.n=r()*8|0; while([[x-4,s],[x-8,s],[x,-s],[x-4,-s]].some(p=>LOOK[p.join()]?.n===o.n)); const open=GONE[x+','+s],gap=s>0&&GAPS.some(([g])=>g>x-4&&g<x),odd=x===ODD[0]&&s===ODD[1],e=PANES[s]; if(gap) e.run++,e.g=null; if(open) k.panes.push({id:PART.glass+k.panes.length,s,run:++e.run+.5,x0:x-.46,x1:x+.46,y0:2.08}),e.g=null; else{ if(!e.g||e.g.n>2) k.panes.push(e.g={id:PART.glass+k.panes.length,s,run:e.run,x0:x-.6,n:0}); e.g.n++; e.g.x1=x+.6; } door(k,at(x,s),{...o,open,odd,pane:odd?0:open?PART.glass+k.panes.length-1:e.g.id}); }
+  const PANES={1:{run:0},'-1':{run:0}}; k.panes=[]; // the panes of up to five doors in a row have one number. run: those with neither an open door nor a gap between them
+  for(let x=4;x<=104;x+=4) for(const s of [1,-1]){ const o=LOOK[x+','+s]??={n:0,age:Math.min(3,r()*r()*5.4|0),sunk:r()<.34?.015+.06*r():0,air:x===80&&s===1?.17:0,fresh:1}; if(o.fresh) do o.n=r()*8|0; while([[x-4,s],[x-8,s],[x,-s],[x-4,-s]].some(p=>LOOK[p.join()]?.n===o.n)); const open=GONE[x+','+s],gap=s>0&&GAPS.some(([g])=>g>x-4&&g<x),odd=x===ODD[0]&&s===ODD[1],e=PANES[s]; if(gap) e.run++,e.g=null; if(open) k.panes.push({id:PART.glass+k.panes.length,s,run:++e.run+.5,x0:x-.46,x1:x+.46,y0:2.14}),e.g=null; else{ if(!e.g||e.g.n>4) k.panes.push(e.g={id:PART.glass+k.panes.length,s,run:e.run,x0:x-.6,n:0}); e.g.n++; e.g.x1=x+.6; } door(k,at(x,s),{...o,open,odd,pane:odd?0:open?PART.glass+k.panes.length-1:e.g.id}); }
   // ---- overhead: beams, the fire main, the tubes
   for(let x=2;x<HALL.x1;x+=4) k.beam([x,N],[x,Z],TOP,{floor:F,h:.26,w:.24});
   k.pipes([[0,Z-.26],[HALL.x1,Z-.26]],TOP-.30,{set:[[0,.034,.95]]});
