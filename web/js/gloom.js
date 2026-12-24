@@ -16,7 +16,7 @@ vec3 ways(vec3 p,vec3 n,vec3 a){for(int i=0;i<12;i+=2){vec4 q=uWays[i],r=uWays[i
  return exp(mix(log(max(a,vec3(1e-7))),log(c+1e-6),smoothstep(.3,k?2.5:1.8,dot(d,q.zw))*uGloom.w*mix(1.,smoothstep(.05,.012,dot(a,vec3(.3,.55,.15))),r.z)));}return a;}
 `;
 export const FS=WALLS.replace('uniform vec3 uCl;void main(){','uniform vec4 uGloom;'+WAYS+'uniform vec3 uCl;void main(){').replace(SUNNY,SUNNY+`
- if(uGloom.x>0.&&!outd){L=ways(bP,N,L-${AMB}*uGloom.w);float b=dot(L,vec3(.3,.55,.15))+1e-7,k=b*uGloom.z,g=uGloom.x/((1.+b*uGloom.y)*(1.+k*k));L+=mix(L,vec3(b),.35)*g*(way?1.:N.y>.5?1.12:N.y<-.5?.78:1.12-.36*abs(N.z));}`);
+ if(uGloom.x>0.&&!outd){L=ways(bP,N,L-${AMB}*uGloom.w);float b=dot(L,vec3(.3,.55,.15))+1e-7,k=b*uGloom.z,g=uGloom.x/((1.+b*uGloom.y)*(1.+k*k));L+=mix(L,vec3(b),.35)*g*(way?1.:N.y>.5?1.12:N.y<-.5?.78:1.16-.50*abs(N.z));}`);
 if(!FS.includes('uniform vec4 uGloom')||!FS.includes('uGloom.w')||!WALLS.includes('ind+'+AMB)) throw new Error('gloom.js does not fit shaders.js');
 // what the eye looks at: a very small copy of the picture as it is on the screen, and beside it how much light that is, for what is too dark for the screen
 const TONE=POST.match(/vec3 tone\(vec3 c\)\{.*?\n/)[0];
