@@ -1,0 +1,5 @@
+{
+  "fit": {"k3": 2},
+  "reach": {"stairwell": 7},
+  "ways": {"k4": 1, "s6": 1, "stairwell": 125}
+}
