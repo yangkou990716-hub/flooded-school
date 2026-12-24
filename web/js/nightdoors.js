@@ -59,11 +59,12 @@ function tubes(k,x,z,y,o={}){ const f=k.fr([x,y,z],PI/2+(o.yaw||0)),L=.615,C=M.C
 const LAMPS=[[8.7,{}],[27.4,{}],[52.4,{on:[2,0]}],[SAME.x,{}],[92.4,{on:[1,0]}]]; // few, and far apart
 // ceiling between two beams, where the damp has come through; and what it has let fall: flakes of paint, most afloat, some gone down. x: the first beam, i: which of the two pictures
 const damp=(k,x,i)=>k.m.quad([x+3.88,TOP-.002,N],[0,0,Z-N],[-3.76,0,0],M.DECAL,{uvr:uv('damp'+i),texel:.08});
-function flakes(k,x,z,n,sd){ const r=dice(sd); for(let i=0;i<n;i++){ const d=.95*Math.sqrt(-Math.log(1-.98*r())),a=r()*6.28,px=x+d*Math.cos(a)*1.25,pz=Math.max(N+.05,Math.min(Z-.05,z+d*Math.sin(a)*.8)),R=r()<.15?.03+.035*r():.007+.02*r(),m=5+(r()*3|0),up=r()<.8,t=r()*6.28,P=[...Array(m)].map((_,j)=>{ const g=t+j/m*6.28+(r()-.5)*.7,q=.55+.45*r(); return [.5+.5*q*Math.cos(g),.5-.5*q*Math.sin(g)]; });
+function flakes(k,x,z,n,sd){ const r=dice(sd); for(let i=0;i<n;i++){ const d=.95*Math.sqrt(-Math.log(1-.98*r())),a=r()*6.28,px=x+d*Math.cos(a)*1.25,pz=Math.max(N+.05,Math.min(Z-.05,z+d*Math.sin(a)*.8)),R=r()<.15?.03+.035*r():.007+.02*r(),m=5+(r()*3|0),up=r()<.8,t=r()*6.28,P=[...Array(m)].map((_,j)=>{ const g=t+j/m*6.28+(r()-.5)*.7,q=.55+.45*r(); return [.5+.5*q*Math.cos(g),.5+.5*q*Math.sin(g)]; });
     k.m.quads.push({o:[px-R,up?.0022+.0016*r():F+.003,pz+R],u:[2*R,0,0],v:[0,0,-2*R],n:[0,1,0],mat:M.CEIL,texel:.05,polys:[P]}); } }
 // ---- a thing from rooms.js set down for good: it is baked with the walls, and throws a shadow
 const settle=(k,mesh,x,y,z,a,v=0)=>{ const c=Math.cos(a),s=Math.sin(a),R=v=>[v[0]*c+v[2]*s,v[1],-v[0]*s+v[2]*c]; for(const q of mesh.quads){ const o=R(q.o); k.m.quad([o[0]+x,o[1]+y,o[2]+z],R(q.u),R(q.v),q.mat,{tint:q.tint,texel:.07,...(q.tint===.8&&q.n[1]>.5?{uvr:[[0,0,.42,.6],[.42,.6,0,0],[.42,0,0,.6],[0,.6,.42,0]][v]}:{})}); } };
 
+const GAPS=[[18,'slit',1.0,2.3],[62,'dark',1.25,2.15]]; // where, which way on, how wide and how high
 export function plan(){ const k=new Kit('nightdoors'),at=(x,s)=>k.fr([x,F,s>0?N:Z],s>0?0:PI),inner=(x,s)=>k.fr([x,F,s>0?N-W:Z+W],s>0?PI:0); // the wall on the north side (1) or the south side (-1), at x; and the other face of that wall
   // ---- the hollow. Every length of it has its own piece of the lightmap and gathers its own reflections. They meet in the dark, behind a door, where nobody can see that they do
   const cuts=[HALL.x0,20,40,64,84,HALL.x1]; for(let i=0;i+1<cuts.length;i++) k.room(box(cuts[i],N,cuts[i+1],Z),F,H,{...S.green,tag:'hall'});
@@ -72,15 +73,15 @@ export function plan(){ const k=new Kit('nightdoors'),at=(x,s)=>k.fr([x,F,s>0?N:
   k.mass(box(106.5,N,108,Z),F-.1,D,{side:M.TERRAZZO,st:.12}); k.flight([106.5-2*GO,MID],0,2.8,F,2); k.exit('up',[107.95,MID],0,D,'lo');
   // ---- the doors: every four metres, on both sides. No leaf is worn like the one beside it or across from it
   const r=dice(4177),LOOK={'4,1':{n:0,age:0},'4,-1':{n:5,age:1},'8,1':{n:3,age:2,sunk:.035},'8,-1':{n:1,age:0,air:.24},'12,1':{n:4,age:1},'12,-1':{n:7,age:3,sunk:.075}},GONE={[SAME.x+',1']:1,[SAME.x+',-1']:1,'28,1':1,'92,-1':1};
-  const PANES={1:{run:0},'-1':{run:0}}; k.panes=[]; // the panes of up to three doors in a row have one number. run: those with no open door between them
-  for(let x=4;x<=104;x+=4) for(const s of [1,-1]){ const o=LOOK[x+','+s]??={n:0,age:Math.min(3,r()*r()*5.4|0),sunk:r()<.34?.015+.06*r():0,air:x===80&&s===1?.17:0,fresh:1}; if(o.fresh) do o.n=r()*8|0; while([[x-4,s],[x-8,s],[x,-s],[x-4,-s]].some(p=>LOOK[p.join()]?.n===o.n)); const open=GONE[x+','+s],odd=x===ODD[0]&&s===ODD[1],e=PANES[s]; if(open) k.panes.push({id:PART.glass+k.panes.length,s,run:++e.run+.5,x0:x-.46,x1:x+.46,y0:2.08}),e.g=null; else{ if(!e.g||e.g.n>2) k.panes.push(e.g={id:PART.glass+k.panes.length,s,run:e.run,x0:x-.6,n:0}); e.g.n++; e.g.x1=x+.6; } door(k,at(x,s),{...o,open,odd,pane:odd?0:open?PART.glass+k.panes.length-1:e.g.id}); }
+  const PANES={1:{run:0},'-1':{run:0}}; k.panes=[]; // the panes of up to three doors in a row have one number. run: those with neither an open door nor a gap between them
+  for(let x=4;x<=104;x+=4) for(const s of [1,-1]){ const o=LOOK[x+','+s]??={n:0,age:Math.min(3,r()*r()*5.4|0),sunk:r()<.34?.015+.06*r():0,air:x===80&&s===1?.17:0,fresh:1}; if(o.fresh) do o.n=r()*8|0; while([[x-4,s],[x-8,s],[x,-s],[x-4,-s]].some(p=>LOOK[p.join()]?.n===o.n)); const open=GONE[x+','+s],gap=s>0&&GAPS.some(([g])=>g>x-4&&g<x),odd=x===ODD[0]&&s===ODD[1],e=PANES[s]; if(gap) e.run++,e.g=null; if(open) k.panes.push({id:PART.glass+k.panes.length,s,run:++e.run+.5,x0:x-.46,x1:x+.46,y0:2.08}),e.g=null; else{ if(!e.g||e.g.n>2) k.panes.push(e.g={id:PART.glass+k.panes.length,s,run:e.run,x0:x-.6,n:0}); e.g.n++; e.g.x1=x+.6; } door(k,at(x,s),{...o,open,odd,pane:odd?0:open?PART.glass+k.panes.length-1:e.g.id}); }
   // ---- overhead: beams, the fire main, the tubes
   for(let x=2;x<HALL.x1;x+=4) k.beam([x,N],[x,Z],TOP,{floor:F,h:.26,w:.24});
   k.pipes([[0,Z-.26],[HALL.x1,Z-.26]],TOP-.30,{set:[[0,.034,.95]]});
   for(const [x,o] of LAMPS) tubes(k,x,MID,2.41,o);
   damp(k,10,0); flakes(k,12.4,-24.5,64,911); damp(k,78,1); flakes(k,80.6,-23.4,26,337);
   // ---- two gaps in the north wall, each up two steps, and no light in either
-  for(const [x,kind,b,h] of [[18,'slit',1.0,2.3],[62,'dark',1.25,2.15]]){ k.steps([x,N],-PI/2,b,F,2,h,{...S.green,ref:F,ceil:D+h}); k.exit(kind,[x,N-2*GO+.05],-PI/2,D); }
+  for(const [x,kind,b,h] of GAPS){ k.steps([x,N],-PI/2,b,F,2,h,{...S.green,ref:F,ceil:D+h}); k.exit(kind,[x,N-2*GO+.05],-PI/2,D); }
   // ---- what hangs on the wall between two doors: once
   { const f=at(26,-1),I=M.IRON,q={skip:'z',tint:.95,texel:.06}; f.box([-.33,.42,0],[.33,1.42,.19],I,q); f.box([-.30,.45,.19],[.30,1.39,.197],I,q); f.quad([-.21,1.02,.1985],[.42,0,0],[0,.21,0],M.DECAL,{uvr:uv('hydrant'),texel:.05}); f.box([.205,.84,.197],[.235,.96,.222],M.ALU,{texel:.1}); f.block([-.33,.42,0],[.33,1.42,.2],'prop'); }
   // ---- 28: a classroom. Everything is in its place, and every desk has been turned to the door

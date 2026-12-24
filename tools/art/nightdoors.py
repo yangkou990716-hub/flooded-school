@@ -123,7 +123,7 @@ def lit(w, h, a0, a1, b0, b1, n=4):  # the pane from a0 to a1 and from b0 to b1,
     def hit(ax, at, col):
         k = (at - P[..., ax]) / np.where(np.abs(d[..., ax]) < 1e-6, 1e-6, d[..., ax]); g = (k > 1e-4) & (k < t); p = P + d * k[..., None]; t[g] = k[g]; c[g] = col(p)[g]
     def lamp(p, r): return sum(r / (r + (p[..., 0] - x) ** 2 + (p[..., 2] - z) ** 2 + (p[..., 1] - 2.5) ** 2) for x, z in L)
-    paint = lambda k: (lambda p: np.array(k) * (.09 + .26 * lamp(p, .5))[..., None])
+    paint = lambda k: (lambda p: np.array(k) * (.035 + .125 * lamp(p, .5))[..., None])
     def ceil(p):
         o = paint((.80, .80, .76))(p); o *= np.where(np.abs(((p[..., 2] + 9) % 2.45) - 1.2) < .11, .55, 1.)[..., None]
         for x, z in L:

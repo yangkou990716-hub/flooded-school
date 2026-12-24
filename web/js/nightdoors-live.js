@@ -9,7 +9,7 @@ export async function live(fs,r,rest=async()=>{}){ const {R,world,P}=fs,G=R.G,gl
   const black=G.tex(1,1,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,gl.LINEAR,new Uint8Array([0,0,0,255]));
   // every list of triangles is put in a new order: the corridor itself, its small round things, and the rooms and ways behind its walls, each in parts of their own
   for(const k of ['above','below','aboveC','belowC']) hallFirst(r[k],r.verts);
-  for(const k of ['above','aboveC']) for(const p of r[k].parts) if(p.leaf===PART.lit) for(let t=p.off/4,e=t+p.n;t<e;t++){ const i=r[k].ix[t]*SD; r.verts[i+8]=-1; r.verts[i+9]=4.5; } // what is lit only in the water shines by itself
+  for(const k of ['above','aboveC']) for(const p of r[k].parts) if(p.leaf===PART.lit) for(let t=p.off/4,e=t+p.n;t<e;t++){ const i=r[k].ix[t]*SD; r.verts[i+8]=-1; r.verts[i+9]=5; } // what is lit only in the water shines by itself
     else if(p.leaf>=PART.glass||p.leaf>=PART.air&&p.leaf<PART.fine) for(let t=p.off/4,e=t+p.n;t<e;t++) r.verts.set([-1,0,0,0,0],r[k].ix[t]*SD+8); // and no light falls on a pane: it only mirrors
   // ---- the same corridor, drawn once more from somewhere else. An echo is the place itself with another camera: what() turns the camera, and the corridor appears where it is wanted. The renderer
   // takes it for one more area seen through doorways, and knows nothing of this; G.use sees which area it is about to draw by the array that every area hands over as uPrS
