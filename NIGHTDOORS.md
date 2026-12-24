@@ -1,4 +1,4 @@
-READY
+WORKING
 
 # 一排同樣的門（分支 `nightdoors`，從 `main` 的 `d7a38c2` 開）
 
