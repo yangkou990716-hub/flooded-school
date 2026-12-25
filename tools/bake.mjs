@@ -4,14 +4,14 @@
 // Then the same for the place's own tubes alone, which the page can turn up and down.
 // file: u32 lmW,lmH,nTubeVerts,gx,gy,gz ; f32 x0,y0,z0,step ; RGB9E5 lightmap ; RGB9E5 tube colours ; RGB9E5 probe grid ; one byte a patch: does the sun reach it ; the tubes' light on walls, tubes, probes, a byte each ; trailer
 import fs from 'fs'; import {execFileSync as X} from 'child_process'; import path from 'path';
-import {SUN,SUN_RGB,SIGMA,DEEP} from '../web/js/light.js'; import {AREAS,extend} from '../web/js/areas.js'; import {trailer} from './trailer.mjs';
+import {SUN,SUN_RGB,SIGMA,DEEP} from '../web/js/light.js'; import {AREAS,extend} from '../web/js/areas.js'; import {trailer} from './trailer.mjs'; import {dice} from './like.mjs';
 const IN='/tmp/in-'+(process.argv[2]||'main')+'.bin',OUT='/tmp/out-'+(process.argv[2]||'main')+'.bin';
 await extend(process.argv[2]||'main'); const root=path.dirname(new URL(import.meta.url).pathname), name=process.argv[2]||'main', spp=+(process.argv[3]||96), first=+(process.argv[4]||28), A=AREAS[name];
 X('g++',['-O3','-march=native','-ffast-math','-pthread','-o','/tmp/bake-'+name,root+'/bake.cpp'],{stdio:['ignore','inherit','ignore']});
 const g=A.probes, m=A.build(), S=m.bakeSamples(), MP={uv:[],q:[],at:0}, T=m.bakeTris(MP,A.full||/^r\d$/.test(name)?null:false), dims=[0,1,2].map(i=>Math.ceil((g.max[i]-g.min[i])/g.step)+1), P=[];
 for(let k=0;k<dims[2];k++)for(let j=0;j<dims[1];j++)for(let i=0;i<dims[0];i++)P.push(g.min[0]+i*g.step,g.min[1]+j*g.step+1e-3,g.min[2]+k*g.step,0,0,0,0);
-const n=S.data.length/7,np=P.length/7, all=new Float32Array(S.data.length+P.length); all.set(S.data); all.set(P,S.data.length);
-const put=T=>fs.writeFileSync(IN,Buffer.concat([Buffer.from(new Int32Array([T.length/15,n+np]).buffer),Buffer.from(new Float32Array([...SUN,...SUN_RGB,...SIGMA,...DEEP]).buffer),Buffer.from(T.buffer),Buffer.from(all.buffer)]));
+const n=S.data.length/7,np=P.length/7, all=new Float32Array(S.data.length+P.length); all.set(S.data); all.set(P,S.data.length); const DICE=await dice(name,all,np);
+const put=T=>fs.writeFileSync(IN,Buffer.concat([Buffer.from(new Int32Array([T.length/15,n+np]).buffer),Buffer.from(new Float32Array([...SUN,...SUN_RGB,...SIGMA,...DEEP]).buffer),Buffer.from(T.buffer),Buffer.from(all.buffer),Buffer.from(DICE.buffer)]));
 const trace=(n,env={})=>{ console.time('trace'); X('/tmp/bake-'+name,[IN,OUT,String(n),...(A.full?['full']:[])],{stdio:'inherit',env:{...process.env,...env}}); console.timeEnd('trace'); const b=fs.readFileSync(OUT); return new Float32Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length)); };
 const enc=(r,g,b)=>{ const mx=Math.max(r,g,b,1e-9); let e=Math.max(-16,Math.floor(Math.log2(mx)))+1+15, d=2**(e-24); if(Math.round(mx/d)===512){d*=2;e++;} const q=v=>Math.min(511,Math.max(0,Math.round(v/d))); return (q(r)|q(g)<<9|q(b)<<18|e<<27)>>>0; };
 const W=m.lmW,H=m.lmH,off=S.nq; const finish=o=>{ const lit=[],lm=new Float32Array(W*H*3); for(const q of m.quads.flatMap(k=>k.rects)){ const w=q.lw,h=q.lh,N=w*h; let any=0; let c=new Float32Array(N*3),ok=new Uint8Array(N),se=new Float32Array(N); for(let i=0;i<N;i++){ const at=q.map?q.map[i]:q.off+i; if(at<0){ se[i]=1; continue; } const k=at*5; se[i]=o[k+4]; const bf=o[k+3]>=2?(any=1,o[k+3]-2):o[k+3]; ok[i]=bf<.35?1:0; for(let j=0;j<3;j++)c[i*3+j]=o[k+j]; }

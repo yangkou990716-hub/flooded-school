@@ -1,0 +1,6 @@
+// The dice of another bake. bake.cpp throws its rays by the number of the spot. After a change to a railing the spots behind it in the list get other numbers, and every pipe, rail and probe of the place gets other grain, though its light is the same.
+// LIKE=/path/to/the/school/as/it/was/baked : every spot that was there before keeps its old number, so what the change does not reach comes out the same to the last bit. For bake.mjs and night-bake.mjs
+import path from 'path'; import {pathToFileURL} from 'url';
+// S: the spots, seven numbers each, the last np of them probes. Gives the number of the dice for each
+export async function dice(name,S,np){ const n=S.length/7,out=new Int32Array(n).map((_,i)=>i); if(!process.env.LIKE) return out; const {AREAS,extend}=await import(pathToFileURL(path.resolve(process.env.LIKE)).href+'/web/js/areas.js'); await extend(name); const O=AREAS[name].build().bakeSamples().data,m=O.length/7,key=(A,i)=>A.subarray(i*7,i*7+7).join(),at=new Map(); for(let i=0;i<m;i++){ const k=key(O,i); at.has(k)?at.get(k).push(i):at.set(k,[i]); }
+  let same=0,fresh=m+np+n; for(let i=0;i<n-np;i++){ const l=at.get(key(S,i)); if(l?.length){ out[i]=l.shift(); same++; } else out[i]=fresh++; } for(let i=0;i<np;i++) out[n-np+i]=m+i; console.log('spots that were there before',same,'of',n-np); return out; }
