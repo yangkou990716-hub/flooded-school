@@ -11,11 +11,21 @@ export const LIMIT={places:7,mb:118}; // how many places at most, and how much o
 const url=f=>new URL('../data/phone/'+f,import.meta.url).href,sleep=ms=>new Promise(r=>setTimeout(r,ms)); export const awake=()=>document.hidden?new Promise(r=>{ const f=()=>{ if(!document.hidden){ document.removeEventListener('visibilitychange',f); r(); } }; document.addEventListener('visibilitychange',f); }):Promise.resolve();
 // ---- files. A line that breaks is tried again for as long as it takes
 const plain=t=>{ const s=t.slice(t.indexOf('"')+1,t.lastIndexOf('"')); if(Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const b=atob(s),u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; };
-const packed=new Map(),arrived=new Set(); export const files={bytes:0,note:()=>{}}; const early=f=>{ const p=f==='main.js'&&self.FIRST||null; if(p) self.FIRST=null; return p; }; // FIRST: index.html has asked for that one before this file was even here
-export function file(f){ let p=packed.get(f); if(!p) packed.set(f,p=(async()=>{ for(let k=0;;k++){ await awake(); try{ const r=await (early(f)||fetch(url(f))); if(!r.ok) throw new Error(f+' '+r.status); const u=plain(await r.text()); files.bytes+=u.length; arrived.add(f); return u; }catch(e){ if(k===1) try{ const u=plain('"'+(await import(url(f))).default+'"'); arrived.add(f); return u; }catch{} if(k) files.note(e); await sleep(Math.min(12000,700*2**k)); } } })()); return p; }
+const packed=new Map(),arrived=new Set(); export const files={bytes:0,note:()=>{},retrying:new Set(),onRetry:()=>{}}; const early=f=>{ const p=f==='main.js'&&self.FIRST||null; if(p) self.FIRST=null; return p; }; // FIRST: index.html has asked for that one before this file was even here
+// One timer per failed download. A slow first response or a slow worker is not a network failure.
+const failures=new Map();
+function failed(f){
+  if(failures.has(f)) return;
+  failures.set(f,setTimeout(()=>{ files.retrying.add(f); files.onRetry(); },10000));
+}
+function received(f){
+  clearTimeout(failures.get(f)); failures.delete(f);
+  if(files.retrying.delete(f)) files.onRetry();
+}
+export function file(f){ let p=packed.get(f); if(!p) packed.set(f,p=(async()=>{ for(let k=0;;k++){ await awake(); try{ const r=await (early(f)||fetch(url(f))); if(!r.ok) throw new Error(f+' '+r.status); const u=plain(await r.text()); files.bytes+=u.length; arrived.add(f); received(f); return u; }catch(e){ failed(f); if(k===1) try{ const u=plain('"'+(await import(url(f))).default+'"'); arrived.add(f); received(f); return u; }catch{} if(k) files.note(e); await sleep(Math.min(12000,700*2**k)); } } })()); return p; }
 const all=n=>[n+'.js',...(INDEX.places[n].night?[n+'-n.js']:[])],landed=n=>all(n).every(f=>arrived.has(f));
 // the printed sheets stay too, and are handed out as an address in memory
-const sheets=new Map(); export const sheet=f=>{ let p=sheets.get(f); if(!p){ sheets.set(f,p=(async()=>{ const r=await fetch(url(f+'.jpg')); if(!r.ok) throw new Error(f+' '+r.status); const b=await r.blob(); files.bytes+=b.size; return URL.createObjectURL(b); })()); p.catch(()=>sheets.delete(f)); } return p; };
+const sheets=new Map(); export const sheet=f=>{ let p=sheets.get(f); if(!p){ sheets.set(f,p=(async()=>{ const r=await fetch(url(f+'.jpg')); if(!r.ok) throw new Error(f+' '+r.status); const b=await r.blob(); files.bytes+=b.size; received(f+'.jpg'); return URL.createObjectURL(b); })()); p.catch(()=>{ failed(f+'.jpg'); sheets.delete(f); }); } return p; };
 // ---- the worker. index.html has hired the first one before this file was even here. Building a large place leaves two or three hundred megabytes of rubbish, which Safari would let lie for a long time: so after that much work
 // the worker is sent home, and takes it all along. The next one starts from nothing
 let W=self.HAND||null,count=0,idle=0,done=0,own=null; self.HAND=null; /* own: the worker's program, once it is kept in memory, see phone-code.js */ const wait=new Map(),HEAVY=8<<20; const ears=()=>{ W.onmessage=e=>{ const p=wait.get(e.data.id); wait.delete(e.data.id); e.data.err?p?.no(new Error(e.data.err)):p?.ok(e.data.x); }; W.onerror=e=>{ e.preventDefault?.(); W=own=null; for(const p of wait.values()) p.no(new Error('the worker stopped: '+(e.message||''))); wait.clear(); }; };
@@ -74,6 +84,9 @@ export function makeNear({R,world,P,dusk,fs,rest,gone,note,ahead=new Map()}){ co
       if(A) A=await again(A,r); else { let w=null; if(r.m.more?.live){ w=before(r); await (await import('./'+r.m.more.live+'.js')).live(fs,r,rest); guard(); } if(gone()) return; const all=mirrors(r); A=await R.addArea(r,rest); if(w) A.change=changed(w,r); all(A); handles(A);
         if(r.D.room!==1){ world.fill(n); if(n==='stairwell') world.well=(await import('./stairwell-run.js')).stairwell(R,world,P); } else world.furnish(n); }
       if(night){ if(dusk.have.has(n)) R.addNight(n,night); else { N.nights.set(n,night); await dusk.fetch(n,rest); } } A.lit=false; world.bodies.changed.add(n); if(A.nt!==R.time&&A.nl) dusk.turn(n,R.time); if(r.D.room===1) world.ready(n); cost.set(n,weigh(r,A.sun.n)); N.made++; }finally{ busy.delete(n); fs.books.keep=held; } }
+  // A queued room can also be waiting for the current download to finish.
+  const retrying=n=>all(n).some(f=>files.retrying.has(f));
+  N.retrying=room=>files.retrying.size>0&&(retrying(room)||!has(room)&&[...busy].some(retrying));
   N.nights=new Map(); N.raise=raise; N.letGo=letGo;
   // ---- mirrors
   const cube=()=>{ const t=gl.createTexture(); gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_CUBE_MAP,t); gl.texStorage2D(gl.TEXTURE_CUBE_MAP,7,gl.RGBA16F,64,64); gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_MAG_FILTER,gl.LINEAR); return t; };

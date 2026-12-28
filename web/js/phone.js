@@ -3,6 +3,9 @@
 import {createRenderer,begin} from './render.js'; import {makePlayer} from './player.js'; import {START} from './layout.js'; import {makeAudio} from './audio.js'; import {makeWorld} from './world.js'; import {deepen} from './stairwell-sound.js'; import {makeDusk} from './dusk.js';
 import {makeTouch} from './phone-touch.js'; import {patch,opening} from './phone-look.js'; import {ledger,diary,readout,afterimage,MB} from './phone-meter.js'; import {makeNear,mirrors,build,nightOf,picture,sheet,hang,file,files,keep as fetchAll,awake,hostOf,LIMIT} from './phone-near.js';
 const nothing=()=>{},$=i=>document.getElementById(i),veil=$('veil'),word=$('word')||veil,hint=$('hint'),meter=$('meter'),sleep=ms=>new Promise(r=>setTimeout(r,ms)),say=t=>{ word.textContent=t; veil.hidden=false; veil.style.opacity=1; };
+const retryText='網路不太穩，正在重試。',doorText='這扇門後面還在載入';
+const retryLine=document.createElement('span');
+retryLine.style.display='block'; retryLine.setAttribute('role','status'); retryLine.textContent=retryText;
 const BEAT=1000/30, STEPS=[.42,.5,.58,.66,.73,.8,.9], BIG=1.1e6; // thirty pictures a second are enough, and leave the phone cool. How large they are, as a part of the canvas; how many points the canvas has at most
 const SPECIAL=['stairwell','library','nightdoors'],SHORT={stairwell:'well',library:'lib',nightdoors:'nd'}; // places that need a world around them before they can be made
 let cur=null; const log=diary(),note=e=>{ if(!cur?.isContextLost()) log.note(e); }; files.note=note; addEventListener('error',note); addEventListener('unhandledrejection',note); // cur: the graphics chip as it is held just now. What goes wrong because it has been taken away is no error, see again()
@@ -28,6 +31,12 @@ async function lead(from){ const life=++lives,gone=()=>life!==lives,told=e=>{ if
   let begun=0; { const b=G.begin; G.begin=(...a)=>{ begun++; return b(...a); }; } G.shadow=n=>{ const t=gl.createTexture(),f=gl.createFramebuffer(); gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D,t); gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT16,n,n); for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D,k,v); gl.bindFramebuffer(gl.FRAMEBUFFER,f); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,t,0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); return {t,f,n,bind(){ gl.bindFramebuffer(gl.FRAMEBUFFER,f); gl.viewport(0,0,n,n); }}; };
   const first=from&&!SPECIAL.includes(from.here)?hostOf(from.here):'main',coming=first==='main'&&early.main?early.main:build(first,false); early.main=null; const signs=early.signs||picture('signs'); early.signs=null; signs.catch(()=>{}); const ahead=new Map(); coming.then(()=>{ mark('school'); if(first==='main') for(const n of NEXT){ const b=build(n); b.catch(()=>{}); ahead.set(n,b); } },()=>{}); // while the first picture is being made the worker is already busy with what lies next door
   // from here on the chip is asked things and has to answer. While it makes programs some phones do not answer until it is done, and all of the page stands still for seconds (WebKit bug 251514). So first the worker gets its work, and builds the school meanwhile
+  files.onRetry=()=>{
+    if(gone()) return;
+    if(files.retrying.has(first+'.js')||files.retrying.has('signs.jpg')) word.append(retryLine);
+    else retryLine.remove();
+  };
+  files.onRetry();
   await file(first+'.js'); await sleep(0); while(!opt.begun.done()&&!gone()) await sleep(15); if(gone()) return; mark('programs'); const R=createRenderer(gl,opt); R.sunless(); /* asked for now and not after the first picture, or the first steps would stumble over it */ let {r,plan}=await coming; if(gone()) return; const s0=from?.p||START.p;
   // of all the mirrors of this place only the one that is looked at first is made before the first picture
   r.D.env?.sort((a,b)=>Math.hypot(a.p[0]-s0[0],a.p[2]-s0[2])-Math.hypot(b.p[0]-s0[0],b.p[2]-s0[2])); const others=mirrors(r); others(await R.addArea(r)); R.sign=await hang(R,await signs,async()=>{}); if(gone()) return;
@@ -55,7 +64,7 @@ async function lead(from){ const life=++lives,gone=()=>life!==lives,told=e=>{ if
     // then the programs of the night, sixteen large ones. Some phones draw nothing while one is being made. So they are made one at a time, while one stands still and looks nowhere; if one never does, they are made after three minutes all the same, with a good while in between
     while(!gone()){ await awake(); const late=()=>performance.now()-t00>180000; while(calm<.6&&!R.time&&!late()&&!gone()) await sleep(80); if(gone()) return; const k=begun; dusk.make(); if(dusk.set) break; if(begun>k&&!R.time) await sleep(calm<.6?2000:350); else await rest(); } }; const t00=performance.now(); let calm=0;
 
-  let hintT=0; const tell=(t,ms)=>{ if(hint.textContent!==t) hint.textContent=t; hint.style.opacity=1; clearTimeout(hintT); hintT=setTimeout(()=>{ hint.style.opacity=0; },ms); };
+  let hintT=0; const tell=(t,ms)=>{ if(hint.textContent!==t) hint.textContent=t; hint.style.opacity=1; clearTimeout(hintT); if(ms) hintT=setTimeout(()=>{ hint.style.opacity=0; },ms); };
 
   // the eye, as in main.js
   let exp=1.6,used=null; const eye=dt=>{ const s=Math.log(R.lum(R.area,P.cam)); used??=s; used+=(s-used)*Math.min(1,dt*(s>used?.5:.2)); const d=s-used,g=d>0?Math.min(2.2,Math.exp(d*.3)):Math.max(.5,Math.exp(d*.16)); exp+=(R.meter(R.area,P.cam,P.under)*g-exp)*Math.min(1,dt*3); wide.tick(dt); R.exposure=exp*wide.k; R.glare=.1*Math.max(1,g); };
@@ -75,7 +84,12 @@ async function lead(from){ const life=++lives,gone=()=>life!==lives,told=e=>{ if
   const report=({fps,slow})=>`${fps} fps  最慢 5% ${slow} ms  晶片 ${chip?chip.toFixed(0)+' ms':'—'}\n${w}×${h} → ${W}×${H}${look?'  邊緣不修':''}\n記憶體：圖形 ${MB(books.now)} MB（最多 ${MB(books.most)}）  檔案 ${MB(files.bytes)} MB\n在 ${name(world.here)}  手上 ${Object.keys(R.areas).map(name).join(' ')}\n跑了 ${clock(performance.now()-t00)}  來回 ${world.crossed||0}  載入 ${near.made} 放掉 ${near.left}\n第一張圖 ${(first1/1000).toFixed(1)} 秒  晶片中斷 ${log.lost} 次${took?`（${(took/1000).toFixed(1)} 秒回來）`:''}\n被 Safari 關掉 ${log.killed} 次${log.was&&!log.was.hid?`（上次在 ${name(log.was.state?.here)}，圖形 ${log.was.mb} MB）`:''}  在背景 ${log.away} 次\n錯誤 ${log.errs}${log.err?'：'+log.err:''}`;
 
   const wide=opening(tint),after=last.taker(gl,cv,()=>R.time?600:3000,(u,w,h)=>wide.seen(u,w,h,R.time&&R.eye>.4)); fs.wide=wide; let t0=performance.now(); const loop=t=>{ if(gone()) return; requestAnimationFrame(loop); if(t-t0<BEAT-4) return; const raw=t-t0; t0=t; const dt=Math.min(.05,raw/1000); if(document.hidden) return;
-    I.poll(); slip(dt); P.update(dt,I); world.well?.tick(P,dt); if(I.used) world.use(P); world.bump(P,I.z); if(world.waiting) tell('這扇門後面還在載入',1800); I.done();
+    I.poll(); slip(dt); P.update(dt,I); world.well?.tick(P,dt); if(I.used) world.use(P); world.bump(P,I.z); I.done();
+    if(world.waiting){
+      const delayed=near.retrying(world.waiting);
+      if(delayed) hint.style.whiteSpace='pre-line';
+      tell(delayed?doorText+'\n'+retryText:doorText,delayed?0:1800);
+    } else if(hint.textContent.endsWith(retryText)) tell(doorText,1800);
     near.tick(dt); world.update(dt,P); P.events.push(...world.events.splice(0)); for(const e of P.events){ if(e.t==='step') world.step(P,e); S.event(e,P); }
     S.room=world.here==='r3'?'hall':world.here[0]==='r'?'class':world.size(P); S.night=R.time?R.eye:0; if(R.time) S.lamp=dusk.lamp(P); S.update(dt,P); deep.update(dt,P,world.here==='stairwell'?Math.max(0,-P.cam[1]):null); dusk.tick(P,dt); calm=P.sp<.03&&!I.lx&&!I.ly&&!I.x&&!I.z?calm+dt:0; rehearse(); I.swim(P.swim>.5,(R.area.lv||0)-P.cam[1],P.swim>.5&&world.q.in(P.cam[0],P.cam[1]-1.7,P.cam[2]),P.swim<.3&&P.imm<.75);
     eye(dt); tint.night=R.time?R.eye:0; opt.ms=look?0:2;
@@ -84,6 +98,7 @@ async function lead(from){ const life=++lives,gone=()=>life!==lives,told=e=>{ if
     adapt(raw); meters.frame(raw); meters.draw(t,report); keep(); };
   // away and back
   document.addEventListener('visibilitychange',()=>{ if(document.hidden){ keep(true); AC?.suspend?.(); } else { t0=performance.now(); if(gl.isContextLost()) again('回來時顯示晶片已經中斷'); else if(AC&&S.on) AC.resume?.().catch?.(()=>{}); } },{signal}); addEventListener('pagehide',e=>{ e.persisted?keep(true):log.close({}); },{signal});
+  files.onRetry=nothing; retryLine.remove();
   near.now1(); if(gone()) return; mark('ready');
   quick=false; requestAnimationFrame(t=>{ if(gone()) return; t0=t-BEAT; loop(t); mark('first picture'); requestAnimationFrame(()=>background().catch(told)); first1||=performance.now(); if(asked) took=performance.now()-asked; veil.style.opacity=0; setTimeout(()=>{ if(!gone()){ veil.hidden=true; veil.style.background=''; last.hide(); $('still')?.closest('picture').remove(); } },1600); if(!from) tell('左手走，右手看，按右下角小跳。',6000); }); }
 const broken=e=>{ log.note(e); say('載入失敗：'+String(e?.message||e).slice(0,160)); };
