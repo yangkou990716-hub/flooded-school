@@ -10,7 +10,7 @@ let cur=null; const log=diary(),note=e=>{ if(!cur?.isContextLost()) log.note(e);
 { const f=self.fetch; self.fetch=(u,...o)=>{ const m=typeof u==='string'&&/\/data\/(library|nightdoors)\.jpg$/.exec(u); return m?sheet(m[1]).then(a=>f(a)):f(u,...o); }; }
 // what has already been started before the first line of live() runs
 const early={main:build('main',false),signs:picture('signs')}; early.main.catch(()=>{}); early.signs.catch(()=>{});
-const NEXT=['s4','r1']; Promise.all([file('main.js'),early.signs]).then(()=>{ for(const n of NEXT){ file(n+'.js'); file(n+'-n.js'); } },()=>{}); // the first door and the first way out are a few steps from where one starts
+const NEXT=['s4']; Promise.all([file('main.js'),early.signs]).then(()=>{ for(const n of NEXT){ file(n+'.js'); file(n+'-n.js'); } },()=>{}); // prepare the closest exit now, the first classroom follows after the first picture
 const S=makeAudio(),deep=deepen(S); let AC=null; { const make=S.start; S.start=()=>{ const K=self.AudioContext?'AudioContext':'webkitAudioContext',X=self[K]; if(!AC&&X) self[K]=function(...a){ return AC=new X(...a); }; try{ make(); }finally{ if(X) self[K]=X; } if(AC&&AC.state!=='running'&&!document.hidden) AC.resume?.().catch?.(()=>{}); }; } // one voice for as long as the page lives, whatever happens to the picture
 const voice=Object.fromEntries(Object.entries(S).filter(([,f])=>typeof f==='function')); // nightdoors-live.js puts itself before S.update, for as long as its world lasts. The next world gets the voice as it was: otherwise the old one would stay in memory, and go on deciding what is heard
 const meters=readout(meter),last=afterimage(veil); let lives=0,losses=[],qi=3,look=0,asked=0,took=0,first1=0; // qi, look: how large and how rich the picture is; kept when it has to begin anew. took: how long that took the last time
@@ -49,11 +49,11 @@ async function lead(from){ const life=++lives,gone=()=>life!==lives,told=e=>{ if
   let spot=place(),kept=0; const where=()=>{ if(world.here===hostOf(world.here)) spot=place(); return spot; },keep=now=>{ const t=performance.now(); if(!now&&t-kept<2000) return; kept=t; log.keep({state:where(),mb:+MB(books.now),most:+MB(books.most),hid:document.hidden?1:0,pic:last.url},true); }; at=where;
 
   // the rest: first the places next door, then the pictures and the light of the night, all while one is walking
-  (async()=>{ const get=async(f,k)=>{ for(;;){ try{ const s=await picture(f); await rest(); if(gone()) return; R[k]=await hang(R,s,rest); return; }catch(e){ told(e); await sleep(4000); if(gone()) return; } } };
+  const background=async()=>{ if(gone()) return; const get=async(f,k)=>{ for(;;){ try{ const s=await picture(f); await rest(); if(gone()) return; R[k]=await hang(R,s,rest); return; }catch(e){ told(e); await sleep(4000); if(gone()) return; } } };
     near.run(); await get('marks','mark'); await get('boards','board'); while(!near.done()&&performance.now()-t00<25000&&!R.time&&!gone()) await sleep(300); (async()=>{ for(let k=0;k<20&&!gone();k++){ if(fs.kept=await fetchAll(gone)) break; await sleep(15000); } })().catch(told); if(!dusk.have.has(first)) await dusk.fetch(first,rest).catch(told); plan=null; // the light of the night of the first place. Nobody needs it for the first quarter of an hour
     while(performance.now()-t00<40000&&!R.time&&!gone()) await sleep(500);
     // then the programs of the night, sixteen large ones. Some phones draw nothing while one is being made. So they are made one at a time, while one stands still and looks nowhere; if one never does, they are made after three minutes all the same, with a good while in between
-    while(!gone()){ await awake(); const late=()=>performance.now()-t00>180000; while(calm<.6&&!R.time&&!late()&&!gone()) await sleep(80); if(gone()) return; const k=begun; dusk.make(); if(dusk.set) break; if(begun>k&&!R.time) await sleep(calm<.6?2000:350); else await rest(); } })().catch(told); const t00=performance.now(); let calm=0;
+    while(!gone()){ await awake(); const late=()=>performance.now()-t00>180000; while(calm<.6&&!R.time&&!late()&&!gone()) await sleep(80); if(gone()) return; const k=begun; dusk.make(); if(dusk.set) break; if(begun>k&&!R.time) await sleep(calm<.6?2000:350); else await rest(); } }; const t00=performance.now(); let calm=0;
 
   let hintT=0; const tell=(t,ms)=>{ if(hint.textContent!==t) hint.textContent=t; hint.style.opacity=1; clearTimeout(hintT); hintT=setTimeout(()=>{ hint.style.opacity=0; },ms); };
 
@@ -85,7 +85,7 @@ async function lead(from){ const life=++lives,gone=()=>life!==lives,told=e=>{ if
   // away and back
   document.addEventListener('visibilitychange',()=>{ if(document.hidden){ keep(true); AC?.suspend?.(); } else { t0=performance.now(); if(gl.isContextLost()) again('回來時顯示晶片已經中斷'); else if(AC&&S.on) AC.resume?.().catch?.(()=>{}); } },{signal}); addEventListener('pagehide',e=>{ e.persisted?keep(true):log.close({}); },{signal});
   near.now1(); if(gone()) return; mark('ready');
-  quick=false; requestAnimationFrame(t=>{ if(gone()) return; t0=t-BEAT; loop(t); mark('first picture'); first1||=performance.now(); if(asked) took=performance.now()-asked; veil.style.opacity=0; setTimeout(()=>{ if(!gone()){ veil.hidden=true; veil.style.background=''; last.hide(); $('still')?.closest('picture').remove(); } },1600); if(!from) tell('左手走，右手看，按右下角小跳。',6000); }); }
+  quick=false; requestAnimationFrame(t=>{ if(gone()) return; t0=t-BEAT; loop(t); mark('first picture'); requestAnimationFrame(()=>background().catch(told)); first1||=performance.now(); if(asked) took=performance.now()-asked; veil.style.opacity=0; setTimeout(()=>{ if(!gone()){ veil.hidden=true; veil.style.background=''; last.hide(); $('still')?.closest('picture').remove(); } },1600); if(!from) tell('左手走，右手看，按右下角小跳。',6000); }); }
 const broken=e=>{ log.note(e); say('載入失敗：'+String(e?.message||e).slice(0,160)); };
 // a visit that Safari ended begins where it was ended. Ended twice within a minute, it begins at the stairs, and with less in hand
 const was=log.was; if(was&&!was.hid&&was.t-was.since<60000){ LIMIT.places=5; LIMIT.mb=70; qi=2; } const spot=was?.state&&!(was.t-was.since<60000&&!was.hid)?was.state:null; if(spot) last.show(was.pic); live(spot).catch(broken);
