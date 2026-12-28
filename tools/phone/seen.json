@@ -1,13 +1,14 @@
 {
- "main.js": "d91221fae12f",
- "input.js": "400bbf855279",
- "player.js": "389cb804e1ce",
+ "gloom.js": "59111c16dbb3",
+ "main.js": "363d9d005ade",
+ "input.js": "affbd0687cf2",
+ "player.js": "de05b4e1a87f",
  "prep.js": "241e073b98c9",
- "render.js": "4dd4fc6d7649",
+ "render.js": "b224c8de25f7",
  "gfx.js": "4ccacdc55e8e",
  "dusk.js": "0d56c9119924",
- "world.js": "ce4652fce8f7",
- "stairwell-run.js": "78db0ccc236c",
- "library-draw.js": "be94aed3bcdc",
+ "world.js": "17f56925e127",
+ "stairwell-run.js": "fe569bd76cbc",
+ "library-draw.js": "534337d7095b",
  "nightdoors-live.js": "6aca3529494a"
 }
