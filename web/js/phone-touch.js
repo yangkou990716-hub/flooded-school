@@ -8,6 +8,7 @@ const CSS=`html,body{position:fixed;inset:0;width:100%;height:100%;-webkit-user-
 .ring,.ring i,.swim{position:fixed;border-radius:50%;box-sizing:border-box;border:1.5px solid #ffffff80;outline:1px solid #0000001f;touch-action:none}
 .ring{left:0;top:0;width:112px;height:112px;margin:-56px 0 0 -56px;opacity:0;transition:opacity .25s;pointer-events:none}.ring.on{opacity:.75}.ring i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;background:#ffffff47;border:0}
 .swim{right:calc(env(safe-area-inset-right) + 18px);width:62px;height:62px;background:#0a161a38;opacity:0;pointer-events:none;transition:opacity .35s,background .15s;display:grid;place-items:center}.swim.on{opacity:.9;pointer-events:auto}.swim.held{background:#ffffff4d}
+#hop{background:#0a161a80}#hop.held{background:#0a161ab3}
 .swim svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}#rise{bottom:calc(env(safe-area-inset-bottom) + 25vh)}#dive,#hop{bottom:calc(env(safe-area-inset-bottom) + 25vh - 76px)}
 @media(orientation:landscape){#rise{bottom:calc(env(safe-area-inset-bottom) + 104px)}#dive,#hop{bottom:calc(env(safe-area-inset-bottom) + 28px)}#hint{padding-bottom:calc(env(safe-area-inset-bottom) + 8vh)}}`;
 const R=56, DEAD=7, RUN=1.55; // the ring's radius, how far a thumb may tremble, and from how many radii on one runs
